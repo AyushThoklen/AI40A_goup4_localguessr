@@ -49,3 +49,12 @@ MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "")
 MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "")
 MAIL_FROM = os.environ.get("MAIL_FROM", "LocalGuessr <no-reply@localguessr.local>")
 PASSWORD_RESET_MINUTES = 30
+
+# ── Game rules (Sprint 2 and 3) ─────────────────────────────
+GAME_START_DELAY = 3          # seconds between "start" and round 1
+ROUND_RESULT_DELAY = 10       # seconds the result screen stays up
+GUESS_GRACE_SECONDS = 1.0     # network-latency allowance after the timer
+MIN_ROUNDS, MAX_ROUNDS = 1, 10
+MIN_TIME_LIMIT, MAX_TIME_LIMIT = 15, 300
+MAX_PLAYERS_LIMIT = 8
+DEFAULT_ROUNDS, DEFAULT_TIME_LIMIT, DEFAULT_MAX_PLAYERS = 5, 60, 6
