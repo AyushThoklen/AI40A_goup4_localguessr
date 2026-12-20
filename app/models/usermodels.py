@@ -87,4 +87,56 @@ class User(BaseModel):
         )
         db.close()
 
-  
+    def email_exists(self, exclude_id=None):
+        """Check if this email is already used. exclude_id skips one user."""
+        db = Database()
+        if exclude_id:
+            result = db.fetch_one(
+                "SELECT id FROM users WHERE email = %s AND id != %s",
+                (self.email, exclude_id),
+            )
+        else:
+            result = db.fetch_one(
+                "SELECT id FROM users WHERE email = %s", (self.email,)
+            )
+        db.close()
+        return result is not None
+
+    def find_by_oauth(self, provider, oauth_id):
+        """Find the account linked to a social login."""
+        db = Database()
+        result = db.fetch_one(
+            "SELECT * FROM users WHERE oauth_provider = %s AND oauth_id = %s",
+            (provider, oauth_id),
+        )
+        db.close()
+        return result
+
+    @classmethod
+    def from_db(cls, data):
+        """Build a User object from a database row (dictionary)."""
+        if data is None:
+            return None
+        user = cls()
+        user.name = data["name"]
+        user.email = data["email"]
+        user.__password = data["password"]
+        user.role = data["role"]
+        user.oauth_provider = data["oauth_provider"]
+        user.oauth_id = data["oauth_id"]
+        return user
+
+    def __str__(self):
+        return f"User(name={self.name}, email={self.email}, role={self.role})"
+
+    def __repr__(self):
+        return f"<User email={self.email}>"
+
+    def find_all(self, order_by="id"):
+        """List users without exposing password hashes."""
+        db = Database()
+        results = db.fetch_all(
+            f"SELECT id, name, email, role FROM {self.table} ORDER BY {order_by}"
+        )
+        db.close()
+        return results
