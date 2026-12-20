@@ -47,5 +47,5 @@ LOCATIONS = [
     ("Dubai", "United Arab Emirates", 25.2048, 55.2708),
     ("Queenstown", "New Zealand", -45.0312, 168.6626),
     ("Banff", "Canada", 51.1784, -115.5708),
-]
 
+]
