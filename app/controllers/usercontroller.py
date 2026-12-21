@@ -137,3 +137,66 @@ class UserController(BaseController):
             return self.flash_and_redirect(
                 "Password updated. You can log in now.", "success", "user.login")
         return render_template("reset_password.html", token=token)
+
+    # ── OAuth social login (Sprint 1) ───────────────────────
+
+    def oauth_login(self, provider):
+        client = oauth.create_client(provider)
+        if client is None:
+            return self.flash_and_redirect(
+                f"{provider.title()} login is not configured on this server.",
+                "warning", "user.login")
+        redirect_uri = url_for("user.oauth_callback", provider=provider, _external=True)
+        return client.authorize_redirect(redirect_uri)
+
+    def oauth_callback(self, provider):
+        client = oauth.create_client(provider)
+        if client is None:
+            return self.flash_and_redirect("Unknown login provider.", "danger", "user.login")
+        try:
+            token = client.authorize_access_token()
+            identity = self._read_identity(provider, client, token)
+        except Exception:
+            log.exception("OAuth login with %s failed", provider)
+            return self.flash_and_redirect(
+                f"{provider.title()} login failed. Please try again.", "danger", "user.login")
+
+        if not identity or not identity["email"]:
+            return self.flash_and_redirect(
+                f"{provider.title()} did not share a verified email address.",
+                "danger", "user.login")
+
+        user_row = self.user_model.find_by_oauth(provider, identity["id"])
+        if not user_row:
+            existing = self.user_model.find_by("email", identity["email"])
+            if existing:
+                # Safe to link: the provider vouches for this email address.
+                self.user_model.link_oauth(existing["id"], provider, identity["id"])
+                user_row = existing
+            else:
+                user = User(name=identity["name"][:50] or "Player", email=identity["email"])
+                user.oauth_provider, user.oauth_id = provider, identity["id"]
+                user.save()
+                user_row = self.user_model.find_by("email", identity["email"])
+
+        self.start_session(user_row)
+        return self.flash_and_redirect(
+            f"Signed in with {provider.title()}.", "success", "stats.dashboard")
+
+    @staticmethod
+    def _read_identity(provider, client, token):
+        """Return {id, email, name} from the provider, only with a verified email."""
+        if provider == "google":
+            info = token.get("userinfo") or client.userinfo()
+            if not info.get("email_verified"):
+                return None
+            return {"id": info["sub"], "email": info["email"].lower(),
+                    "name": info.get("name") or info["email"].split("@")[0]}
+        if provider == "github":
+            profile = client.get("user").json()
+            emails = client.get("user/emails").json()
+            verified = next((e["email"] for e in emails
+                             if e.get("primary") and e.get("verified")), None)
+            return {"id": str(profile["id"]), "email": verified.lower() if verified else None,
+                    "name": profile.get("name") or profile.get("login", "")}
+        return None
