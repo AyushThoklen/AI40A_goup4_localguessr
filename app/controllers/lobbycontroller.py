@@ -48,3 +48,62 @@ class LobbyController(BaseController):
                 user_id, "public", config.DEFAULT_ROUNDS,
                 config.DEFAULT_TIME_LIMIT, config.DEFAULT_MAX_PLAYERS)
         return redirect(url_for("lobby.lobby", code=code))
+
+     # ── Private lobbies ─────────────────────────────────────
+
+    @login_required
+    def create_lobby(self):
+        user_id = self.get_current_user_id()
+        active = self.game_model.active_for_user(user_id)
+        if active:
+            return self._resume(active)
+
+        settings, error = self.lobby_service.parse_settings(
+            request.form.get("rounds"), request.form.get("time_limit"),
+            request.form.get("max_players"))
+        if error:
+            return self.flash_and_redirect(error, "danger", "lobby.play")
+
+        _, code = self.game_model.create(user_id, "private", *settings)
+        return redirect(url_for("lobby.lobby", code=code))
+
+    @login_required
+    def join_lobby(self):
+        user_id = self.get_current_user_id()
+        active = self.game_model.active_for_user(user_id)
+        if active:
+            return self._resume(active)
+
+        (code,) = self.get_form_data("code")
+        game = self.game_model.find_by_code(code)
+        if not game:
+            return self.flash_and_redirect("No lobby with that code.", "danger", "lobby.play")
+        error = self.lobby_service.join(game, user_id)
+        if error:
+            return self.flash_and_redirect(error, "danger", "lobby.play")
+        return redirect(url_for("lobby.lobby", code=game["code"]))
+
+    # ── The lobby page itself ───────────────────────────────
+
+    @login_required
+    def lobby(self, code):
+        user_id = self.get_current_user_id()
+        game = self.game_model.find_by_code(code)
+        if not game or not self.game_model.has_player(game["id"], user_id):
+            return self.flash_and_redirect(
+                "You are not in that lobby. Join it with its code.", "warning", "lobby.play")
+        if game["status"] == "playing":
+            return redirect(url_for("game.game", code=game["code"]))
+        if game["status"] != "waiting":
+            return self.flash_and_redirect("That game is over.", "info", "lobby.play")
+        return render_template("lobby.html", game=game, limits=config)
+
+    @login_required
+    def leave(self, code):
+        user_id = self.get_current_user_id()
+        game = self.game_model.find_by_code(code)
+        if game and game["status"] == "waiting" and self.game_model.has_player(game["id"], user_id):
+            if self.lobby_service.leave(game, user_id) == "closed":
+                socketio.emit("lobby_closed", {}, to=game["code"])
+            flash("You left the lobby.", "info")
+        return redirect(url_for("lobby.play"))
