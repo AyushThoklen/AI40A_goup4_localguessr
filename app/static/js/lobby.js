@@ -84,3 +84,24 @@
       else notice('');
     });
   }
+
+  // ── Chat ────────────────────────────────────────────────
+  function addMessage(m) {
+    const line = document.createElement('div');
+    line.className = 'msg';
+    const who = document.createElement('b');
+    who.textContent = `${m.emoji} ${m.name}: `;
+    line.append(who, document.createTextNode(m.message));   // textContent: no HTML injection
+    const stick = chatEl.scrollTop + chatEl.clientHeight >= chatEl.scrollHeight - 30;
+    chatEl.append(line);
+    if (stick) chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  $('chat-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    emitAck('chat_message', { message: text });
+    input.value = '';
+  });
