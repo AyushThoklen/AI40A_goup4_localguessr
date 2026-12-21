@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block name %}Play - LocalGuessr{% endblock %}
+{% block content %}
+<h2>Play</h2>
+
+{% if active %}
+<div class="alert alert-info row">
+    <span class="grow">You are already in game <b>{{ active.code }}</b> ({{ active.status }}).</span>
+    <a class="btn small" href="{{ url_for('game.game' if active.status == 'playing' else 'lobby.lobby', code=active.code) }}">Resume</a>
+</div>
+{% endif %}
+
+<div class="grid cols-3">
+    <div class="card">
+        <h3>🌍 Quick match</h3>
+        <p class="muted">Join a public lobby with other players. A match starts on its own once two or more players are ready.</p>
+        <form method="POST" action="{{ url_for('lobby.matchmaking') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn block" type="submit" {{ 'disabled' if active }}>Find a match</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>🔒 Private lobby</h3>
+        <form method="POST" action="{{ url_for('lobby.create_lobby') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="rounds">Rounds ({{ cfg.MIN_ROUNDS }}-{{ cfg.MAX_ROUNDS }})</label>
+            <input type="number" id="rounds" name="rounds" value="{{ cfg.DEFAULT_ROUNDS }}" min="{{ cfg.MIN_ROUNDS }}" max="{{ cfg.MAX_ROUNDS }}">
+            <label for="time_limit">Seconds per round ({{ cfg.MIN_TIME_LIMIT }}-{{ cfg.MAX_TIME_LIMIT }})</label>
+            <input type="number" id="time_limit" name="time_limit" value="{{ cfg.DEFAULT_TIME_LIMIT }}" min="{{ cfg.MIN_TIME_LIMIT }}" max="{{ cfg.MAX_TIME_LIMIT }}">
+            <label for="max_players">Max players (1-{{ cfg.MAX_PLAYERS_LIMIT }})</label>
+            <input type="number" id="max_players" name="max_players" value="{{ cfg.DEFAULT_MAX_PLAYERS }}" min="1" max="{{ cfg.MAX_PLAYERS_LIMIT }}">
+            <button class="btn green block" type="submit" {{ 'disabled' if active }}>Create lobby</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>🔑 Join with a code</h3>
+        <form method="POST" action="{{ url_for('lobby.join_lobby') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="code">Lobby code</label>
+            <input type="text" id="code" name="code" maxlength="8" placeholder="ABC123" style="text-transform:uppercase" required>
+            <button class="btn secondary block" type="submit" {{ 'disabled' if active }}>Join lobby</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
