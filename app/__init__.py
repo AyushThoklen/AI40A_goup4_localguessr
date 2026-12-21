@@ -46,3 +46,17 @@ def _register_oauth_providers():
         )
 
 
+# ============================================================
+# SECTION 3: FLASK APPLICATION FACTORY
+# Role: Create the Flask application, configure its secret key
+# and apply optional test configuration.
+# ============================================================
+
+def create_app(test_config=None):
+
+    app = Flask(__name__)
+    app.secret_key = config.SECRET_KEY
+
+    # Apply custom configuration when running tests
+    if test_config:
+        app.config.update(test_config)
