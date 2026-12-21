@@ -66,3 +66,90 @@ class Game(BaseModel):
         )
         db.close()
         return row
+
+    
+    # ── Players ─────────────────────────────────────────────
+
+    def players(self, game_id):
+        db = Database()
+        rows = db.fetch_all(
+            "SELECT gp.user_id, gp.is_ready, gp.total_score, "
+            "u.name, u.avatar_emoji, u.avatar_color "
+            "FROM game_players gp JOIN users u ON u.id = gp.user_id "
+            "WHERE gp.game_id = %s ORDER BY gp.id",
+            (game_id,),
+        )
+        db.close()
+        return rows
+
+    def player_count(self, game_id):
+        db = Database()
+        row = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM game_players WHERE game_id = %s", (game_id,)
+        )
+        db.close()
+        return row["total"]
+
+    def has_player(self, game_id, user_id):
+        db = Database()
+        row = db.fetch_one(
+            "SELECT id FROM game_players WHERE game_id = %s AND user_id = %s",
+            (game_id, user_id),
+        )
+        db.close()
+        return row is not None
+
+    def add_player(self, game_id, user_id):
+        db = Database()
+        db.insert(
+            "INSERT INTO game_players (game_id, user_id, is_ready) VALUES (%s, %s, 0)",
+            (game_id, user_id),
+        )
+        db.close()
+
+    def remove_player(self, game_id, user_id):
+        db = Database()
+        db.execute(
+            "DELETE FROM game_players WHERE game_id = %s AND user_id = %s",
+            (game_id, user_id),
+        )
+        db.close()
+
+    def set_ready(self, game_id, user_id, ready):
+        db = Database()
+        db.execute(
+            "UPDATE game_players SET is_ready = %s WHERE game_id = %s AND user_id = %s",
+            (1 if ready else 0, game_id, user_id),
+        )
+        db.close()
+
+    def reset_ready(self, game_id, except_user_id):
+        """Settings changed: everyone except the host must confirm again."""
+        db = Database()
+        db.execute(
+            "UPDATE game_players SET is_ready = 0 WHERE game_id = %s AND user_id != %s",
+            (game_id, except_user_id),
+        )
+        db.close()
+
+    def set_host(self, game_id, user_id):
+        db = Database()
+        db.execute("UPDATE games SET host_id = %s WHERE id = %s", (user_id, game_id))
+        db.execute(
+            "UPDATE game_players SET is_ready = 1 WHERE game_id = %s AND user_id = %s",
+            (game_id, user_id),
+        )
+        db.close()
+
+    def update_totals(self, game_id):
+        """Recalculate every player's total from their guesses."""
+        db = Database()
+        db.execute(
+            "UPDATE game_players SET total_score = ("
+            "SELECT COALESCE(SUM(score), 0) FROM guesses "
+            "WHERE guesses.game_id = game_players.game_id "
+            "AND guesses.user_id = game_players.user_id) "
+            "WHERE game_id = %s",
+            (game_id,),
+        )
+        db.close()
