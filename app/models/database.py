@@ -194,3 +194,37 @@ class Database:
         )
         """,
     ]
+     @staticmethod
+    def create_tables():
+        """Create the database, its tables and the starter data."""
+        Database.create_database()
+        db = Database()
+        for ddl in Database.TABLES:
+            db.execute(ddl)
+
+        # Databases created before Street View support lack two round columns.
+        for column in ("pano_id VARCHAR(100) NULL",
+                       "use_streetview TINYINT(1) NOT NULL DEFAULT 0"):
+            try:
+                db.execute(f"ALTER TABLE game_rounds ADD COLUMN {column}")
+            except Exception:
+                pass    # column already exists
+
+        # A game that was running when the server stopped cannot continue.
+        db.execute("UPDATE games SET status = 'abandoned' WHERE status = 'playing'")
+
+        admin = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("admin@gmail.com",)
+        )
+        if not admin:
+            from werkzeug.security import generate_password_hash
+            db.execute(
+                "INSERT INTO users (name, email, password, role, avatar_emoji) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                ("Admin", "admin@gmail.com", generate_password_hash("admin123"),
+                 "admin", "🛠️"),
+            )
+        db.close()
+
+        from app.models.locationmodels import Location
+        Location().seed_if_empty()
