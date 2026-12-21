@@ -134,3 +134,19 @@ def create_app(test_config=None):
             ],
             "current_year": datetime.date.today().year,
         }
+ # ========================================================
+    # SECTION 9: CUSTOM TEMPLATE FILTERS
+    # Role: Provide reusable formatting functions inside
+    # Jinja2 HTML templates.
+    # ========================================================
+
+    @app.template_filter("epoch")
+    def epoch_filter(value):
+        """Format a Unix timestamp for display."""
+
+        if not value:
+            return "-"
+
+        return datetime.datetime.fromtimestamp(
+            int(value)
+        ).strftime("%d %b %Y, %H:%M")
