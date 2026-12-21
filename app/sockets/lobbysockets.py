@@ -106,3 +106,30 @@ def update_settings(data):
     lobby_service.broadcast(game["code"])
     return {"ok": True}
 
+
+@socketio.on("kick_player")
+def kick_player(data):
+    game, user_id, error = _lobby_context(data, need_host=True)
+    if error:
+        return {"ok": False, "error": error}
+    try:
+        target = int(data.get("user_id"))
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "Unknown player."}
+    if target == user_id or not game_model.has_player(game["id"], target):
+        return {"ok": False, "error": "You cannot remove that player."}
+    game_model.remove_player(game["id"], target)
+    socketio.emit("kicked", {"code": game["code"]}, to=f"user:{target}")
+    lobby_service.broadcast(game["code"])
+    return {"ok": True}
+
+
+@socketio.on("start_game")
+def start_game(data):
+    game, user_id, error = _lobby_context(data, need_host=True)
+    if error:
+        return {"ok": False, "error": error}
+    if not lobby_service.build_state(game["code"])["can_start"]:
+        return {"ok": False, "error": "Everyone must be ready first."}
+    ok, message = game_service.start(game)
+    return {"ok": ok, "error": message}
