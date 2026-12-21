@@ -79,3 +79,14 @@ def chat_message(data):
     }, to=game["code"])
     return {"ok": True}
 
+
+@socketio.on("set_ready")
+def set_ready(data):
+    game, user_id, error = _lobby_context(data)
+    if error:
+        return {"ok": False, "error": error}
+    game_model.set_ready(game["id"], user_id, bool((data or {}).get("ready")))
+    lobby_service.broadcast(game["code"])
+    _maybe_autostart(game)
+    return {"ok": True}
+
