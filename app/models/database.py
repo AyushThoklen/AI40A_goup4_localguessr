@@ -138,3 +138,46 @@ class Database:
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )
         """,
+        # The location is copied into the round, so history survives edits
+        # or deletion of the locations table.
+        """
+        CREATE TABLE IF NOT EXISTS game_rounds (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            game_id INT NOT NULL,
+            round_number INT NOT NULL,
+            loc_name VARCHAR(100) NOT NULL,
+            loc_country VARCHAR(60) NOT NULL,
+            loc_lat DOUBLE NOT NULL,
+            loc_lng DOUBLE NOT NULL,
+            started_at DOUBLE NULL,
+            ended TINYINT(1) NOT NULL DEFAULT 0,
+            pano_id VARCHAR(100) NULL,
+            use_streetview TINYINT(1) NOT NULL DEFAULT 0,
+            UNIQUE (game_id, round_number),
+            FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE
+        )
+        """,
+        # How many Street View panoramas we have loaded per month (free-tier guard).
+        """
+        CREATE TABLE IF NOT EXISTS streetview_usage (
+            month CHAR(7) NOT NULL PRIMARY KEY,
+            loads INT NOT NULL DEFAULT 0
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS guesses (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            game_id INT NOT NULL,
+            round_id INT NOT NULL,
+            user_id INT NOT NULL,
+            lat DOUBLE NULL,
+            lng DOUBLE NULL,
+            distance_km DOUBLE NULL,
+            score INT NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (round_id, user_id),
+            FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE,
+            FOREIGN KEY (round_id) REFERENCES game_rounds(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+        """,
