@@ -33,3 +33,43 @@ def test_play_pages_require_login(make_client):
     for url in ("/play", "/dashboard", "/history", "/analytics", "/profile"):
         assert c.get(url).status_code == 302
     assert c.post("/play/matchmaking").status_code == 302
+    
+
+def test_private_lobby_create_join_leave(make_user):
+    host, _ = make_user("Host")
+    guest, _ = make_user("Guest")
+    code = create_private(host)
+
+    assert host.get(f"/lobby/{code}").status_code == 200
+    assert guest.get(f"/lobby/{code}").status_code == 302         # not a member yet
+
+    joined = guest.post("/play/join", data={"code": code.lower()})  # codes are case-insensitive
+    assert joined.status_code == 302 and code in joined.headers["Location"]
+    assert guest.get(f"/lobby/{code}").status_code == 200
+
+    game = games.find_by_code(code)
+    assert game["mode"] == "private" and games.player_count(game["id"]) == 2
+
+    guest.post(f"/lobby/{code}/leave")
+    assert games.player_count(game["id"]) == 1
+
+
+def test_join_errors(make_user):
+    host, _ = make_user("H2")
+    guest, _ = make_user("G2")
+    assert b"No lobby with that code" in guest.post("/play/join", data={"code": "ZZZZZZ"},
+                                                      follow_redirects=True).data
+    code = create_private(host, max_players=1)
+    assert b"full" in guest.post("/play/join", data={"code": code}, follow_redirects=True).data
+
+
+def test_create_validation(make_user):
+    c, _ = make_user("Val")
+    for bad in ({"rounds": 99, "time_limit": 30, "max_players": 4},
+                {"rounds": 3, "time_limit": 0, "max_players": 4},
+                {"rounds": 3, "time_limit": 30, "max_players": 50},
+                {"rounds": "x", "time_limit": 30, "max_players": 4}):
+        r = c.post("/play/create", data=bad, follow_redirects=True)
+        assert b"/lobby/" not in r.request.path.encode()
+        assert b"Rounds must" in r.data or b"Time limit" in r.data or b"Max players" in r.data \
+            or b"whole numbers" in r.data
