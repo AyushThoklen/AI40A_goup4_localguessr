@@ -123,3 +123,20 @@
     $('copy-code').textContent = 'Copied!';
     setTimeout(() => { $('copy-code').textContent = 'Copy'; }, 1500);
   };
+  
+// ── Socket events ───────────────────────────────────────
+  socket.on('connect', () => {
+    socket.emit('join_lobby', { code: cfg.code }, resp => {
+      if (resp && resp.status === 'playing') { location.href = `/game/${cfg.code}`; }
+      else if (resp && !resp.ok) { notice(resp.error || 'Could not join the lobby.'); }
+    });
+  });
+  socket.on('connect_error', () => notice('Could not connect. Are you still logged in?'));
+  socket.on('disconnect', () => notice('Connection lost - reconnecting…'));
+  socket.on('lobby_state', render);
+  socket.on('chat_history', d => { chatEl.replaceChildren(); d.messages.forEach(addMessage); chatEl.scrollTop = chatEl.scrollHeight; });
+  socket.on('chat_message', addMessage);
+  socket.on('game_started', () => { location.href = `/game/${cfg.code}`; });
+  socket.on('kicked', () => { location.href = '/play'; });
+  socket.on('lobby_closed', () => { location.href = '/play'; });
+})();
