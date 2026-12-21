@@ -119,7 +119,9 @@ def create_app(test_config=None):
 
     from app.sockets import register_socket_handlers
     register_socket_handlers()
-     # ========================================================
+
+
+    # ========================================================
     # SECTION 8: TEMPLATE GLOBAL VARIABLES
     # Role: Make common variables available to all HTML
     # templates without passing them manually from every route.
@@ -134,7 +136,9 @@ def create_app(test_config=None):
             ],
             "current_year": datetime.date.today().year,
         }
- # ========================================================
+
+
+    # ========================================================
     # SECTION 9: CUSTOM TEMPLATE FILTERS
     # Role: Provide reusable formatting functions inside
     # Jinja2 HTML templates.
@@ -150,7 +154,9 @@ def create_app(test_config=None):
         return datetime.datetime.fromtimestamp(
             int(value)
         ).strftime("%d %b %Y, %H:%M")
-# ========================================================
+
+
+    # ========================================================
     # SECTION 10: ERROR HANDLING
     # Role: Handle common application errors and display
     # appropriate messages to users.
@@ -177,3 +183,10 @@ def create_app(test_config=None):
             request.referrer or url_for("user.home")
         )
 
+
+    # ========================================================
+    # SECTION 11: RETURN APPLICATION
+    # Role: Return the fully configured Flask application.
+    # ========================================================
+
+    return app
