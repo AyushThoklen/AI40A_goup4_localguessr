@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block name %}Locations - LocalGuessr admin{% endblock %}
+{% block content %}
+<h2>Game locations <span class="muted" style="font-size:1rem">({{ locations|length }})</span></h2>
+<div class="card">
+    <h3>Street View budget</h3>
+    {% if sv_enabled %}
+    <p style="margin:0">{{ sv_used }} / {{ sv_limit }} panorama loads counted in {{ sv_month }}.
+        {% if sv_used >= sv_limit %}<span class="badge gold">limit reached - rounds use the aerial view</span>{% endif %}</p>
+    <p class="muted" style="margin:.4rem 0 0">Our own estimate. Google's Billing reports are the source of truth.</p>
+    {% else %}
+    <p class="muted" style="margin:0">Street View is off (set GOOGLE_MAPS_API_KEY and GOOGLE_SERVER_KEY). Rounds use the free aerial view.</p>
+    {% endif %}
+</div>
+<form class="card" method="POST" action="{{ url_for('admin.add_location') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3>Add a location</h3>
+    <div class="row">
+        <div class="grow"><label>Name</label><input type="text" name="name" required></div>
+        <div class="grow"><label>Country</label><input type="text" name="country" required></div>
+        <div class="grow"><label>Latitude</label><input type="text" name="lat" placeholder="27.7172" required></div>
+        <div class="grow"><label>Longitude</label><input type="text" name="lng" placeholder="85.3240" required></div>
+        <button class="btn" type="submit" style="margin-top:1.4rem">Add</button>
+    </div>
+</form>
+<div class="card">
+    <table>
+        <tr><th>Name</th><th>Country</th><th>Lat</th><th>Lng</th><th></th></tr>
+        {% for l in locations %}
+        <tr>
+            <td>{{ l.name }}</td><td>{{ l.country }}</td><td>{{ l.lat }}</td><td>{{ l.lng }}</td>
+            <td><form method="POST" action="{{ url_for('admin.delete_location', location_id=l.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn danger small" type="submit">Delete</button></form></td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}
