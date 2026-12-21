@@ -65,8 +65,8 @@ class UserController(BaseController):
             flash(error, "danger")
             return render_template("register.html", name=name, email=email)
         return render_template("register.html")
-      
-      # ── Login / logout ──────────────────────────────────────
+
+    # ── Login / logout ──────────────────────────────────────
 
     def login(self):
         if self.is_logged_in():
@@ -93,3 +93,47 @@ class UserController(BaseController):
     def logout(self):
         session.clear()
         return redirect(url_for("user.login"))
+
+    # ── Password recovery (Sprint 1) ────────────────────────
+
+    def forgot_password(self):
+        if request.method == "POST":
+            (email,) = self.get_form_data("email")
+            user_data = self.user_model.find_by("email", email.lower())
+            if user_data:
+                token = self.reset_model.create(user_data["id"])
+                link = f"{config.BASE_URL}{url_for('user.reset_password', token=token)}"
+                send_mail(
+                    user_data["email"], "Reset your LocalGuessr password",
+                    f"Hi {user_data['name']},\n\nUse this link to choose a new password "
+                    f"(valid for {config.PASSWORD_RESET_MINUTES} minutes):\n{link}\n\n"
+                    "If you did not ask for this, you can ignore this email.",
+                )
+            # Same answer either way, so nobody can probe which emails exist.
+            flash("If that email is registered, a reset link is on its way.", "info")
+            return redirect(url_for("user.login"))
+        return render_template("forgot_password.html")
+
+    def reset_password(self, token):
+        reset = self.reset_model.find_valid(token)
+        if not reset:
+            flash("That reset link is invalid or has expired.", "danger")
+            return redirect(url_for("user.forgot_password"))
+
+        if request.method == "POST":
+            password = request.form.get("password", "")
+            confirm = request.form.get("confirm", "")
+            error = password_problem(password)
+            if not error and password != confirm:
+                error = "Passwords do not match."
+            if error:
+                flash(error, "danger")
+                return render_template("reset_password.html", token=token)
+
+            user = User()
+            user.set_password(password)
+            user.update_password(reset["user_id"])
+            self.reset_model.mark_used(reset["id"])
+            return self.flash_and_redirect(
+                "Password updated. You can log in now.", "success", "user.login")
+        return render_template("reset_password.html", token=token)
