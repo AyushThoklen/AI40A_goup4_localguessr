@@ -83,3 +83,29 @@ def create_app(test_config=None):
 
     with app.app_context():
         Database.create_tables()
+
+
+    # ========================================================
+    # SECTION 6: BLUEPRINT REGISTRATION
+    # Role: Connect different application route modules to
+    # Flask so their URLs become available.
+    # ========================================================
+
+    from app.routes.userroutes import UserRoutes
+    from app.routes.profileroutes import ProfileRoutes
+    from app.routes.statsroutes import StatsRoutes
+    from app.routes.lobbyroutes import LobbyRoutes
+    from app.routes.gameroutes import GameRoutes
+    from app.routes.adminroutes import AdminRoutes
+
+    app.register_blueprint(UserRoutes().registerBlueprint())
+    app.register_blueprint(ProfileRoutes().registerBlueprint())
+    app.register_blueprint(StatsRoutes().registerBlueprint())
+    app.register_blueprint(LobbyRoutes().registerBlueprint())
+    app.register_blueprint(GameRoutes().registerBlueprint())
+
+    # Admin routes use the /admin URL prefix
+    app.register_blueprint(
+        AdminRoutes().registerBlueprint(),
+        url_prefix="/admin"
+    )
