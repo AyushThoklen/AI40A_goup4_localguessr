@@ -1,0 +1,8 @@
+{% if oauth_providers %}
+<div class="divider">or continue with</div>
+<div class="row">
+    {% for provider in oauth_providers %}
+    <a class="btn secondary grow" style="text-align:center" href="{{ url_for('user.oauth_login', provider=provider) }}">{{ provider|title }}</a>
+    {% endfor %}
+</div>
+{% endif %}
