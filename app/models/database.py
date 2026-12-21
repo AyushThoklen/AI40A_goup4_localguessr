@@ -55,3 +55,45 @@ class Database:
     def close(self):
         """Close the database connection."""
         self.__connection.close()
+        
+         # ── Schema ──────────────────────────────────────────────
+
+    @staticmethod
+    def create_database():
+        """Create the MySQL database itself if it does not exist yet."""
+        db = Database(use_database=False)
+        db.execute(
+            f"CREATE DATABASE IF NOT EXISTS `{config.MYSQL_DATABASE}` "
+            "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+        )
+        db.close()
+
+    TABLES = [
+        # Sprint 1 ─ accounts
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            email VARCHAR(100) NOT NULL UNIQUE,
+            password VARCHAR(255) NULL,
+            role VARCHAR(20) NOT NULL DEFAULT 'user',
+            bio VARCHAR(200) NOT NULL DEFAULT '',
+            country VARCHAR(60) NOT NULL DEFAULT '',
+            avatar_emoji VARCHAR(16) NOT NULL DEFAULT '🌍',
+            avatar_color VARCHAR(7) NOT NULL DEFAULT '#4f8cff',
+            oauth_provider VARCHAR(20) NULL,
+            oauth_id VARCHAR(100) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (oauth_provider, oauth_id)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS password_resets (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            token_hash CHAR(64) NOT NULL UNIQUE,
+            expires_at BIGINT NOT NULL,
+            used TINYINT(1) NOT NULL DEFAULT 0,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+        """,
