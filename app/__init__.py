@@ -1,37 +1,3 @@
-```python
-# ============================================================
-# SECTION 1: IMPORTS
-# Role: Import the libraries, Flask tools, extensions and
-# database class required to initialise the application.
-# ============================================================
-
-import datetime
-
-from flask import Flask, render_template, redirect, url_for, flash, request
-from flask_wtf.csrf import CSRFError
-
-import config
-from app.extensions import socketio, csrf, oauth
-from app.models.database import Database
-
-
-# ============================================================
-# SECTION 2: OAUTH PROVIDER CONFIGURATION
-# Role: Register Google and GitHub login providers only when
-# their required credentials are available in config.py.
-# ============================================================
-
-def _register_oauth_providers():
-
-    # Google OAuth configuration
-    if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET:
-        oauth.register(
-            name="google",
-            client_id=config.GOOGLE_CLIENT_ID,
-            client_secret=config.GOOGLE_CLIENT_SECRET,
-            server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
-            client_kwargs={"scope": "openid email profile"},
-        )
 
     # GitHub OAuth configuration
     if config.GITHUB_CLIENT_ID and config.GITHUB_CLIENT_SECRET:
@@ -60,3 +26,18 @@ def create_app(test_config=None):
     # Apply custom configuration when running tests
     if test_config:
         app.config.update(test_config)
+
+
+    # ========================================================
+    # SECTION 4: EXTENSION INITIALISATION
+    # Role: Initialise CSRF protection, OAuth authentication
+    # and Socket.IO real-time communication.
+    # ========================================================
+
+    csrf.init_app(app)
+    oauth.init_app(app)
+
+    _register_oauth_providers()
+
+    socketio.init_app(app, async_mode="threading")
+
