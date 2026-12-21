@@ -105,3 +105,21 @@
     emitAck('chat_message', { message: text });
     input.value = '';
   });
+
+  // ── Controls ────────────────────────────────────────────
+  $('ready-btn').onclick = () => {
+    const me = state && state.players.find(p => p.id === cfg.userId);
+    emitAck('set_ready', { ready: !(me && me.ready) });
+  };
+  $('start-btn').onclick = () => emitAck('start_game');
+  $('settings-form').addEventListener('submit', e => {
+    e.preventDefault();
+    emitAck('update_settings', {
+      rounds: $('s-rounds').value, time_limit: $('s-time').value, max_players: $('s-max').value,
+    });
+  });
+  $('copy-code').onclick = () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(cfg.code);
+    $('copy-code').textContent = 'Copied!';
+    setTimeout(() => { $('copy-code').textContent = 'Copy'; }, 1500);
+  };
