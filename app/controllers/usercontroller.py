@@ -65,4 +65,31 @@ class UserController(BaseController):
             flash(error, "danger")
             return render_template("register.html", name=name, email=email)
         return render_template("register.html")
-    
+      
+      # ── Login / logout ──────────────────────────────────────
+
+    def login(self):
+        if self.is_logged_in():
+            return redirect(url_for("stats.dashboard"))
+
+        next_url = safe_next_url(request.values.get("next"))
+        if request.method == "POST":
+            email, _ = self.get_form_data("email", "password")
+            email = email.lower()
+            password = request.form.get("password", "")  # never strip passwords
+
+            if not email or not password:
+                flash("Email and password are required.", "danger")
+                return render_template("login.html", next_url=next_url)
+
+            user_data = self.user_model.find_by("email", email)
+            if user_data and User.from_db(user_data).check_password(password):
+                self.start_session(user_data)
+                flash("Login successful!", "success")
+                return redirect(next_url or url_for("stats.dashboard"))
+            flash("Invalid email or password.", "danger")
+        return render_template("login.html", next_url=next_url)
+
+    def logout(self):
+        session.clear()
+        return redirect(url_for("user.login"))
