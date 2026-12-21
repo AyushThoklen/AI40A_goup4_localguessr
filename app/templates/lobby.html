@@ -27,3 +27,35 @@
             <p class="muted center" id="wait-note" style="display:none"></p>
         </div>
     </div>
+
+        <!-- Chat -->
+    <div class="card">
+        <h3>Lobby chat</h3>
+        <div class="chat" id="chat"></div>
+        <form id="chat-form" class="row" autocomplete="off">
+            <input type="text" id="chat-input" class="grow" maxlength="300" placeholder="Say something…">
+            <button class="btn" type="submit">Send</button>
+        </form>
+    </div>
+
+    <!-- Host settings panel -->
+    <div class="card">
+        <h3>Game settings</h3>
+        <p class="muted" id="settings-note"></p>
+        <form id="settings-form">
+            <label for="s-rounds">Rounds ({{ limits.MIN_ROUNDS }}-{{ limits.MAX_ROUNDS }})</label>
+            <input type="number" id="s-rounds" min="{{ limits.MIN_ROUNDS }}" max="{{ limits.MAX_ROUNDS }}">
+            <label for="s-time">Seconds per round ({{ limits.MIN_TIME_LIMIT }}-{{ limits.MAX_TIME_LIMIT }})</label>
+            <input type="number" id="s-time" min="{{ limits.MIN_TIME_LIMIT }}" max="{{ limits.MAX_TIME_LIMIT }}">
+            <label for="s-max">Max players (1-{{ limits.MAX_PLAYERS_LIMIT }})</label>
+            <input type="number" id="s-max" min="1" max="{{ limits.MAX_PLAYERS_LIMIT }}">
+            <button class="btn block" id="settings-save" type="submit">Apply settings</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>window.LOBBY = { code: "{{ game.code }}", userId: {{ session['user_id'] }} };</script>
+<script src="{{ url_for('static', filename='js/lobby.js') }}"></script>
+{% endblock %}
