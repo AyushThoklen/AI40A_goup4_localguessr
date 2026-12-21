@@ -119,3 +119,18 @@ def create_app(test_config=None):
 
     from app.sockets import register_socket_handlers
     register_socket_handlers()
+     # ========================================================
+    # SECTION 8: TEMPLATE GLOBAL VARIABLES
+    # Role: Make common variables available to all HTML
+    # templates without passing them manually from every route.
+    # ========================================================
+
+    @app.context_processor
+    def inject_globals():
+        return {
+            "oauth_providers": [
+                p for p in ("google", "github")
+                if oauth.create_client(p)
+            ],
+            "current_year": datetime.date.today().year,
+        }
