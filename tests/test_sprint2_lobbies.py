@@ -98,4 +98,25 @@ def test_host_leaving_transfers_host_and_empty_lobby_closes(make_user):
     guest.post(f"/lobby/{code}/leave")
     assert games.find_by_code(code) is None
 
-    
+    def test_public_matchmaking_pairs_players(make_user):
+    a, _ = make_user("MatchA")
+    b, _ = make_user("MatchB")
+    c, _ = make_user("MatchC")
+    code_a = _code_from(a.post("/play/matchmaking"))
+    code_b = _code_from(b.post("/play/matchmaking"))
+    assert code_a == code_b                                          # B joined A's open lobby
+    game = games.find_by_code(code_a)
+    assert game["mode"] == "public" and games.player_count(game["id"]) == 2
+
+    # fill it up, the next player gets a brand-new lobby
+    games.update_settings(game["id"], 3, 30, 2)
+    code_c = _code_from(c.post("/play/matchmaking"))
+    assert code_c != code_a
+
+
+def test_private_lobbies_are_not_matchmade(make_user):
+    host, _ = make_user("Priv")
+    other, _ = make_user("Rando")
+    code = create_private(host)
+    assert _code_from(other.post("/play/matchmaking")) != code
+
