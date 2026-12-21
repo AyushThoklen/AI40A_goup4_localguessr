@@ -1,0 +1,38 @@
+"""Real-time lobby events (Sprint 3): chat, ready system, host settings panel."""
+from flask import session
+from flask_socketio import emit, join_room
+
+from app.extensions import socketio
+from app.models.chatmodels import ChatMessage
+from app.models.gamemodels import Game
+from app.models.usermodels import User
+from app.services.gameservice import game_service
+from app.services.lobbyservice import lobby_service
+
+game_model = Game()
+chat_model = ChatMessage()
+user_model = User()
+
+MAX_CHAT_LENGTH = 300
+
+
+def _lobby_context(data, need_host=False):
+    """Validate a lobby event. Returns (game, user_id, error)."""
+    user_id = session.get("user_id")
+    code = str((data or {}).get("code", "")).upper()
+    game = game_model.find_by_code(code)
+    if not user_id or not game or not game_model.has_player(game["id"], user_id):
+        return None, None, "You are not in this lobby."
+    if game["status"] != "waiting":
+        return None, None, "The game has already started."
+    if need_host and game["host_id"] != user_id:
+        return None, None, "Only the host can do that."
+    return game, user_id, None
+
+
+def _maybe_autostart(game):
+    """Public lobbies start by themselves once 2+ players are all ready."""
+    state = lobby_service.build_state(game["code"])
+    if game["mode"] == "public" and len(state["players"]) >= 2 and state["can_start"]:
+        game_service.start(game_model.find_by_id(game["id"]))
+
