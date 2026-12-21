@@ -62,3 +62,20 @@ def join_lobby(data):
     lobby_service.broadcast(game["code"])
     return {"ok": True, "status": "waiting"}
 
+
+@socketio.on("chat_message")
+def chat_message(data):
+    game, user_id, error = _lobby_context(data)
+    if error:
+        return {"ok": False, "error": error}
+    text = str((data or {}).get("message", "")).strip()[:MAX_CHAT_LENGTH]
+    if not text:
+        return {"ok": False, "error": "Message is empty."}
+    author = user_model.find_by_id(user_id)
+    message_id = chat_model.add(game["id"], user_id, text)
+    socketio.emit("chat_message", {
+        "id": message_id, "user_id": user_id, "name": author["name"],
+        "emoji": author["avatar_emoji"], "color": author["avatar_color"], "message": text,
+    }, to=game["code"])
+    return {"ok": True}
+
