@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block name %}Lobby {{ game.code }} - LocalGuessr{% endblock %}
+{% block content %}
+<div class="row" style="margin-bottom:1rem">
+    <div class="grow">
+        <span class="muted">Lobby code</span><br>
+        <span class="code" id="code">{{ game.code }}</span>
+        <button class="btn secondary small" id="copy-code" type="button">Copy</button>
+        <span class="badge">{{ game.mode }}</span>
+    </div>
+    <form method="POST" action="{{ url_for('lobby.leave', code=game.code) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger" type="submit">Leave lobby</button>
+    </form>
+</div>
+
+<div id="status" class="alert alert-info" style="display:none"></div>
+
+<div class="lobby-grid">
+    <!-- Players + ready system -->
+    <div class="card">
+        <h3>Players <span class="muted" id="count"></span></h3>
+        <div id="players"></div>
+        <div style="margin-top:1rem">
+            <button class="btn green block" id="ready-btn" type="button" style="display:none">I'm ready</button>
+            <button class="btn block" id="start-btn" type="button" style="display:none" disabled>Start game</button>
+            <p class="muted center" id="wait-note" style="display:none"></p>
+        </div>
+    </div>
