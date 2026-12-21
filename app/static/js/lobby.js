@@ -18,3 +18,69 @@
     span.textContent = emoji;
     return span;
   }
+
+    // ── Render lobby state ──────────────────────────────────
+  function render(s) {
+    state = s;
+    const isHost = s.host_id === cfg.userId;
+    const me = s.players.find(p => p.id === cfg.userId);
+
+    $('count').textContent = `(${s.players.length}/${s.settings.max_players})`;
+    playersEl.replaceChildren(...s.players.map(p => {
+      const row = document.createElement('div');
+      row.className = 'player';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = p.name + (p.id === cfg.userId ? ' (you)' : '');
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (p.ready ? 'green' : '');
+      badge.textContent = p.is_host ? '👑 Host' : (p.ready ? 'Ready' : 'Not ready');
+      row.append(avatar(p.emoji, p.color), name, badge);
+      if (isHost && !p.is_host) {
+        const kick = document.createElement('button');
+        kick.className = 'btn danger small';
+        kick.type = 'button';
+        kick.textContent = 'Kick';
+        kick.onclick = () => emitAck('kick_player', { user_id: p.id });
+        row.append(kick);
+      }
+      return row;
+    }));
+
+    // Ready system: players toggle ready, the host starts when everyone is.
+    const readyBtn = $('ready-btn'), startBtn = $('start-btn'), note = $('wait-note');
+    readyBtn.style.display = isHost ? 'none' : 'block';
+    startBtn.style.display = isHost ? 'block' : 'none';
+    note.style.display = 'block';
+    if (me && !isHost) {
+      readyBtn.textContent = me.ready ? 'Not ready' : "I'm ready";
+      readyBtn.className = 'btn block ' + (me.ready ? 'secondary' : 'green');
+    }
+    startBtn.disabled = !s.can_start;
+    if (isHost) {
+      note.textContent = s.can_start
+        ? (s.players.length === 1 ? 'Starting solo - or wait for friends to join.' : 'Everyone is ready!')
+        : 'Waiting for everyone to get ready…';
+    } else {
+      note.textContent = s.mode === 'public'
+        ? 'The match starts automatically when everyone is ready.'
+        : 'Waiting for the host to start…';
+    }
+
+    // Host settings panel: editable for the host, read-only for everyone else.
+    $('s-rounds').value = document.activeElement === $('s-rounds') ? $('s-rounds').value : s.settings.rounds;
+    $('s-time').value = document.activeElement === $('s-time') ? $('s-time').value : s.settings.time_limit;
+    $('s-max').value = document.activeElement === $('s-max') ? $('s-max').value : s.settings.max_players;
+    ['s-rounds', 's-time', 's-max'].forEach(id => { $(id).disabled = !isHost; });
+    $('settings-save').style.display = isHost ? 'block' : 'none';
+    $('settings-note').textContent = isHost
+      ? 'You are the host. Changing settings makes everyone confirm they are ready again.'
+      : 'Only the host can change these.';
+  }
+
+  function emitAck(event, payload) {
+    socket.emit(event, Object.assign({ code: cfg.code }, payload || {}), resp => {
+      if (resp && !resp.ok && resp.error) notice(resp.error);
+      else notice('');
+    });
+  }
