@@ -153,3 +153,38 @@ class Game(BaseModel):
             (game_id,),
         )
         db.close()
+          # ── Settings & status ───────────────────────────────────
+
+    def update_settings(self, game_id, rounds_total, time_limit, max_players):
+        db = Database()
+        db.execute(
+            "UPDATE games SET rounds_total = %s, time_limit = %s, max_players = %s "
+            "WHERE id = %s AND status = 'waiting'",
+            (rounds_total, time_limit, max_players, game_id),
+        )
+        db.close()
+
+    def begin(self, game_id, rounds_total):
+        """Atomically switch waiting -> playing. Returns 1 if this call did it."""
+        db = Database()
+        changed = db.execute(
+            "UPDATE games SET status = 'playing', rounds_total = %s, started_at = %s "
+            "WHERE id = %s AND status = 'waiting'",
+            (rounds_total, int(time.time()), game_id),
+        )
+        db.close()
+        return changed
+
+    def finish(self, game_id):
+        db = Database()
+        db.execute(
+            "UPDATE games SET status = 'finished', ended_at = %s WHERE id = %s",
+            (int(time.time()), game_id),
+        )
+        db.close()
+
+    def abandon(self, game_id):
+        db = Database()
+        db.execute("UPDATE games SET status = 'abandoned' WHERE id = %s", (game_id,))
+        db.close()
+
