@@ -36,3 +36,29 @@ def _maybe_autostart(game):
     if game["mode"] == "public" and len(state["players"]) >= 2 and state["can_start"]:
         game_service.start(game_model.find_by_id(game["id"]))
 
+
+@socketio.on("connect")
+def on_connect():
+    user_id = session.get("user_id")
+    if not user_id:
+        return False                      # refuse anonymous sockets
+    join_room(f"user:{user_id}")          # personal room, used for kicks
+
+
+@socketio.on("join_lobby")
+def join_lobby(data):
+    game, user_id, error = _lobby_context(data)
+    if error:
+        code = str((data or {}).get("code", "")).upper()
+        existing = game_model.find_by_code(code)
+        if existing and existing["status"] == "playing":
+            return {"ok": True, "status": "playing"}
+        return {"ok": False, "error": error}
+    join_room(game["code"])
+    emit("chat_history", {"messages": [
+        {"id": m["id"], "user_id": m["user_id"], "name": m["name"],
+         "emoji": m["avatar_emoji"], "color": m["avatar_color"], "message": m["message"]}
+        for m in chat_model.recent(game["id"])]})
+    lobby_service.broadcast(game["code"])
+    return {"ok": True, "status": "waiting"}
+
