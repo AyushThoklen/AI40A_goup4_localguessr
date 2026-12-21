@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block name %}LocalGuessr{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+    <header class="topbar">
+        <div class="inner">
+            <a class="brand" href="{{ url_for('user.home') }}">Local<span>Guessr</span></a>
+            <nav>
+                {% if session.get('user_id') %}
+                <a href="{{ url_for('lobby.play') }}">Play</a>
+                <a href="{{ url_for('stats.dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('stats.history') }}">History</a>
+                <a href="{{ url_for('stats.analytics') }}">Analytics</a>
+                {% if session.get('role') == 'admin' %}<a href="{{ url_for('admin.locations') }}">Locations</a>{% endif %}
+                {% endif %}
+            </nav>
+            {% if session.get('user_id') %}
+            <a class="userchip" href="{{ url_for('profile.profile') }}">
+                <span class="avatar" style="background: {{ session.get('avatar_color') }}">{{ session.get('avatar_emoji') }}</span>
+                {{ session.get('user_name') }}
+            </a>
+            <a href="{{ url_for('user.logout') }}">Log out</a>
+            {% else %}
+            <a href="{{ url_for('user.login') }}">Log in</a>
+            <a class="btn small" href="{{ url_for('user.register') }}">Sign up</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% block main %}
+    <main class="container {% block containerclass %}{% endblock %}">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer>© {{ current_year }} LocalGuessr</footer>
+    {% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>
