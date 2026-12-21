@@ -90,3 +90,19 @@ def set_ready(data):
     _maybe_autostart(game)
     return {"ok": True}
 
+
+@socketio.on("update_settings")
+def update_settings(data):
+    game, user_id, error = _lobby_context(data, need_host=True)
+    if error:
+        return {"ok": False, "error": error}
+    settings, error = lobby_service.parse_settings(
+        data.get("rounds"), data.get("time_limit"), data.get("max_players"),
+        min_players=game_model.player_count(game["id"]))
+    if error:
+        return {"ok": False, "error": error}
+    game_model.update_settings(game["id"], *settings)
+    game_model.reset_ready(game["id"], user_id)   # others must re-confirm
+    lobby_service.broadcast(game["code"])
+    return {"ok": True}
+
