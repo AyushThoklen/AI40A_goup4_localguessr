@@ -109,3 +109,13 @@ def create_app(test_config=None):
         AdminRoutes().registerBlueprint(),
         url_prefix="/admin"
     )
+
+
+    # ========================================================
+    # SECTION 7: SOCKET.IO EVENT HANDLERS
+    # Role: Register real-time event handlers for lobby chat,
+    # player readiness and game guesses.
+    # ========================================================
+
+    from app.sockets import register_socket_handlers
+    register_socket_handlers()
