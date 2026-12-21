@@ -141,3 +141,19 @@ def test_full_game_two_players(app, make_user):
     best = res1["results"][0]
     assert best["score"] == 5000 and best["distance_km"] == 0
     assert res1["results"][1]["score"] < 1000
+        assert res1["answer"]["name"] and res1["scoreboard"][0]["placement"] == 1
+
+    # ── Round 2: only A guesses; B runs out of time ─────────
+    r2 = wait_for([ga], "round_start", keep=[])
+    assert r2["number"] == 2
+    assert ga.emit("submit_guess", {"code": code, "lat": r2["lat"] + 0.5, "lng": r2["lng"]}, callback=True)["ok"]
+    res2 = wait_for([ga], "round_result", keep=[], timeout=10)
+    assert res2["is_last"]
+    misses = [r for r in res2["results"] if r["lat"] is None]
+    assert len(misses) == 1 and misses[0]["score"] == 0 and misses[0]["distance_km"] is None
+    assert not gb.emit("submit_guess", {"code": code, "lat": 0, "lng": 0}, callback=True)["ok"]  # too late
+
+    over = wait_for([ga], "game_over", keep=[], timeout=10)
+    standings = over["standings"]
+    assert standings[0]["placement"] == 1 and standings[0]["total_score"] > standings[1]["total_score"]
+    assert games.find_by_code(code)["status"] == "finished"
