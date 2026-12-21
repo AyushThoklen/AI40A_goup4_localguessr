@@ -50,3 +50,57 @@ def make_lobby(make_user, app, players=2, name="Pl"):
 def test_anonymous_socket_is_refused(app, make_client):
     assert not socketio.test_client(app, flask_test_client=make_client()).is_connected()
 
+
+def test_lobby_chat_ready_and_host_panel(app, make_user):
+    code, (host, guest), (hs, gs) = make_lobby(make_user, app, name="Chat")
+    state = wait_for(hs, "lobby_state")
+    assert state["host_id"] and len(state["players"]) == 2
+
+    # chat reaches everybody and is stored for late joiners
+    assert gs.emit("chat_message", {"code": code, "message": "  hello <b>team</b>  "}, callback=True)["ok"]
+    msg_h = wait_for(hs, "chat_message")
+    msg_g = wait_for(gs, "chat_message")
+    assert msg_h["message"] == "hello <b>team</b>" == msg_g["message"]   # raw text; client uses textContent
+    assert not gs.emit("chat_message", {"code": code, "message": "   "}, callback=True)["ok"]
+
+    late = sock(app, guest)
+    late.emit("join_lobby", {"code": code})
+    history = wait_for(late, "chat_history")
+    assert [m["message"] for m in history["messages"]] == ["hello <b>team</b>"]
+
+    # ready system: host is always ready, guest must confirm
+    state = wait_for(hs, "lobby_state", keep=[])
+    assert not state["can_start"] or all(p["ready"] for p in state["players"])
+    assert not hs.emit("start_game", {"code": code}, callback=True)["ok"]       # guest not ready
+    gs.emit("set_ready", {"code": code, "ready": True})
+    game = games.find_by_code(code)
+    assert all(p["is_ready"] for p in games.players(game["id"]))
+
+    # host settings panel: only the host may change settings; changes reset ready
+    deny = gs.emit("update_settings", {"code": code, "rounds": 3, "time_limit": 20, "max_players": 4},
+                   callback=True)
+    assert deny == {"ok": False, "error": "Only the host can do that."}
+    for bad in ({"rounds": 0, "time_limit": 20, "max_players": 4},
+                {"rounds": 3, "time_limit": 9999, "max_players": 4},
+                {"rounds": 3, "time_limit": 20, "max_players": 1}):          # below current player count
+        assert not hs.emit("update_settings", {"code": code, **bad}, callback=True)["ok"]
+    assert hs.emit("update_settings", {"code": code, "rounds": 3, "time_limit": 20, "max_players": 4},
+                   callback=True)["ok"]
+    game = games.find_by_code(code)
+    assert (game["rounds_total"], game["time_limit"], game["max_players"]) == (3, 20, 4)
+    guest_row = [p for p in games.players(game["id"]) if p["user_id"] != game["host_id"]][0]
+    assert guest_row["is_ready"] == 0
+
+    # kick
+    guest_id = guest_row["user_id"]
+    assert hs.emit("kick_player", {"code": code, "user_id": guest_id}, callback=True)["ok"]
+    assert wait_for(gs, "kicked")["code"] == code
+    assert not games.has_player(game["id"], guest_id)
+    assert not hs.emit("kick_player", {"code": code, "user_id": game["host_id"]}, callback=True)["ok"]
+
+    # outsiders cannot use the lobby
+    outsider, _ = make_user("Outsider")
+    os_ = sock(app, outsider)
+    assert not os_.emit("join_lobby", {"code": code}, callback=True)["ok"]
+    assert not os_.emit("chat_message", {"code": code, "message": "hi"}, callback=True)["ok"]
+
