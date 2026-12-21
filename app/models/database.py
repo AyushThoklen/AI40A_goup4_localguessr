@@ -55,7 +55,7 @@ class Database:
     def close(self):
         """Close the database connection."""
         self.__connection.close()
-        
+
          # ── Schema ──────────────────────────────────────────────
 
     @staticmethod
@@ -94,6 +94,47 @@ class Database:
             token_hash CHAR(64) NOT NULL UNIQUE,
             expires_at BIGINT NOT NULL,
             used TINYINT(1) NOT NULL DEFAULT 0,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+        """,
+                # Sprint 2/3 ─ game content
+        """
+        CREATE TABLE IF NOT EXISTS locations (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            country VARCHAR(60) NOT NULL,
+            lat DOUBLE NOT NULL,
+            lng DOUBLE NOT NULL,
+            UNIQUE (name, country)
+        )
+        """,
+        # Sprint 2 ─ lobbies, matches
+        """
+        CREATE TABLE IF NOT EXISTS games (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            code VARCHAR(8) NOT NULL UNIQUE,
+            host_id INT NULL,
+            mode VARCHAR(10) NOT NULL DEFAULT 'private',
+            status VARCHAR(12) NOT NULL DEFAULT 'waiting',
+            rounds_total INT NOT NULL DEFAULT 5,
+            time_limit INT NOT NULL DEFAULT 60,
+            max_players INT NOT NULL DEFAULT 6,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            started_at BIGINT NULL,
+            ended_at BIGINT NULL,
+            FOREIGN KEY (host_id) REFERENCES users(id) ON DELETE SET NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS game_players (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            game_id INT NOT NULL,
+            user_id INT NOT NULL,
+            is_ready TINYINT(1) NOT NULL DEFAULT 0,
+            total_score INT NOT NULL DEFAULT 0,
+            joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (game_id, user_id),
+            FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )
         """,
