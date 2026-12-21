@@ -63,3 +63,4 @@ LocalGuessr Team
     except (smtplib.SMTPException, OSError) as error:
         print(f"Failed to send password reset email: {error}")
         return False
+#1234
