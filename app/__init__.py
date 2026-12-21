@@ -150,3 +150,30 @@ def create_app(test_config=None):
         return datetime.datetime.fromtimestamp(
             int(value)
         ).strftime("%d %b %Y, %H:%M")
+# ========================================================
+    # SECTION 10: ERROR HANDLING
+    # Role: Handle common application errors and display
+    # appropriate messages to users.
+    # ========================================================
+
+    # Handle pages that do not exist
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template(
+            "error.html",
+            code=404,
+            message="Page not found."
+        ), 404
+
+    # Handle expired or invalid CSRF tokens
+    @app.errorhandler(CSRFError)
+    def csrf_failed(_error):
+        flash(
+            "Your session expired. Please try again.",
+            "warning"
+        )
+
+        return redirect(
+            request.referrer or url_for("user.home")
+        )
+
