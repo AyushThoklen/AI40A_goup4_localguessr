@@ -120,3 +120,10 @@ def test_private_lobbies_are_not_matchmade(make_user):
     code = create_private(host)
     assert _code_from(other.post("/play/matchmaking")) != code
 
+def test_dashboard_history_analytics_empty_state(make_user):
+    c, _ = make_user("Newbie")
+    assert b"No finished games yet" in c.get("/dashboard").data
+    assert b"have not finished a game" in c.get("/history").data
+    data = c.get("/analytics/data").get_json()
+    assert data["timeline"]["labels"] == [] and data["distribution"]["counts"] == [0] * 5
+    assert c.get("/history/ABCDEF").status_code == 404
