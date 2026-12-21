@@ -33,7 +33,7 @@ def test_play_pages_require_login(make_client):
     for url in ("/play", "/dashboard", "/history", "/analytics", "/profile"):
         assert c.get(url).status_code == 302
     assert c.post("/play/matchmaking").status_code == 302
-    
+
 
 def test_private_lobby_create_join_leave(make_user):
     host, _ = make_user("Host")
@@ -73,3 +73,29 @@ def test_create_validation(make_user):
         assert b"/lobby/" not in r.request.path.encode()
         assert b"Rounds must" in r.data or b"Time limit" in r.data or b"Max players" in r.data \
             or b"whole numbers" in r.data
+
+def test_one_active_game_per_user(make_user):
+    c, _ = make_user("Solo")
+    code = create_private(c)
+    second = c.post("/play/create", data={"rounds": 3, "time_limit": 30, "max_players": 4})
+    assert second.headers["Location"].endswith(f"/lobby/{code}")   # sent back to the first
+    assert c.post("/play/matchmaking").headers["Location"].endswith(f"/lobby/{code}")
+
+
+def test_host_leaving_transfers_host_and_empty_lobby_closes(make_user):
+    host, _ = make_user("Boss")
+    guest, _ = make_user("Deputy")
+    code = create_private(host)
+    guest.post("/play/join", data={"code": code})
+    game = games.find_by_code(code)
+
+    host.post(f"/lobby/{code}/leave")
+    game = games.find_by_code(code)
+    players = games.players(game["id"])
+    assert len(players) == 1 and game["host_id"] == players[0]["user_id"]
+    assert players[0]["is_ready"] == 1                              # new host counts as ready
+
+    guest.post(f"/lobby/{code}/leave")
+    assert games.find_by_code(code) is None
+
+    
