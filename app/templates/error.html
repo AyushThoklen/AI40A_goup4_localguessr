@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block name %}{{ code }} - LocalGuessr{% endblock %}
+{% block content %}
+<div class="hero"><h1>{{ code }}</h1><p class="muted">{{ message }}</p>
+<a class="btn" href="{{ url_for('user.home') }}">Back home</a></div>
+{% endblock %}
