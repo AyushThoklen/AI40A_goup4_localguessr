@@ -64,3 +64,43 @@ class StreetViewService:
             return changed == 1
         finally:
             db.close()
+
+    # ── Free metadata lookup ────────────────────────────────
+
+    def find_panorama(self, lat, lng):
+        """Return {'pano_id', 'lat', 'lng'} for the nearest outdoor panorama, else None."""
+        try:
+            response = requests.get(METADATA_URL, params={
+                "location": f"{lat},{lng}",
+                "radius": config.STREETVIEW_SEARCH_RADIUS_M,
+                "source": "outdoor",
+                "key": config.GOOGLE_SERVER_KEY,
+            }, timeout=5)
+            data = response.json()
+        except (requests.RequestException, ValueError):
+            log.warning("Street View metadata lookup failed", exc_info=True)
+            return None
+        if data.get("status") != "OK" or not data.get("pano_id"):
+            if data.get("status") not in ("ZERO_RESULTS", "NOT_FOUND"):
+                log.warning("Street View metadata status %s: %s",
+                            data.get("status"), data.get("error_message", ""))
+            return None
+        return {"pano_id": data["pano_id"],
+                "lat": data["location"]["lat"], "lng": data["location"]["lng"]}
+
+    # ── Used by GameService for each round ──────────────────
+
+    def plan_round(self, lat, lng, player_count):
+        """Decide how to show a round. Returns a panorama dict, or None for aerial."""
+        if not self.enabled():
+            return None
+        panorama = self.find_panorama(lat, lng)          # free, so do it first
+        if not panorama:
+            return None
+        if not self.reserve(player_count * self.loads_per_player()):
+            log.info("Street View monthly budget reached - using aerial view")
+            return None
+        return panorama
+
+
+streetview_service = StreetViewService()
