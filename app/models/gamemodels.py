@@ -188,3 +188,68 @@ class Game(BaseModel):
         db.execute("UPDATE games SET status = 'abandoned' WHERE id = %s", (game_id,))
         db.close()
 
+class Round(BaseModel):
+    """One round of a game. The location is copied in so history never breaks."""
+
+    @property
+    def table(self):
+        return "game_rounds"
+
+    def create(self, game_id, number, location):
+        db = Database()
+        round_id = db.insert(
+            "INSERT INTO game_rounds (game_id, round_number, loc_name, loc_country, loc_lat, loc_lng) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (game_id, number, location["name"], location["country"],
+             location["lat"], location["lng"]),
+        )
+        db.close()
+        return round_id
+
+    def for_game(self, game_id):
+        db = Database()
+        rows = db.fetch_all(
+            "SELECT * FROM game_rounds WHERE game_id = %s ORDER BY round_number",
+            (game_id,),
+        )
+        db.close()
+        return rows
+
+    def current(self, game_id):
+        """The latest round that has been started."""
+        db = Database()
+        row = db.fetch_one(
+            "SELECT * FROM game_rounds WHERE game_id = %s AND started_at IS NOT NULL "
+            "ORDER BY round_number DESC LIMIT 1",
+            (game_id,),
+        )
+        db.close()
+        return row
+
+    def start(self, round_id, timestamp):
+        db = Database()
+        db.execute(
+            "UPDATE game_rounds SET started_at = %s WHERE id = %s AND started_at IS NULL",
+            (timestamp, round_id),
+        )
+        db.close()
+
+    def set_streetview(self, round_id, pano_id, lat, lng):
+        """Pin the round to a real panorama; the answer becomes where it really is."""
+        db = Database()
+        db.execute(
+            "UPDATE game_rounds SET pano_id = %s, use_streetview = 1, "
+            "loc_lat = %s, loc_lng = %s WHERE id = %s",
+            (pano_id, lat, lng, round_id),
+        )
+        db.close()
+
+    def mark_ended(self, round_id):
+        """Atomic: returns 1 only for the caller that actually ended the round."""
+        db = Database()
+        changed = db.execute(
+            "UPDATE game_rounds SET ended = 1 WHERE id = %s AND ended = 0", (round_id,)
+        )
+        db.close()
+        return changed
+
