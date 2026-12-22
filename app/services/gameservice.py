@@ -53,7 +53,7 @@ class GameService:
         socketio.start_background_task(self._run_game, game["id"], game["code"])
         return True, ""
 
- # ── The game loop (one background task per game) ────────
+    # ── The game loop (one background task per game) ────────
 
     def _run_game(self, game_id, code):
         try:
@@ -98,7 +98,7 @@ class GameService:
         self.game_model.finish(game_id)
         socketio.emit("game_over", {"code": code, "standings": self._standings(game_id)}, to=code)
 
-  # ── Guessing ────────────────────────────────────────────
+    # ── Guessing ────────────────────────────────────────────
 
     def submit_guess(self, code, user_id, lat, lng):
         """Score and store a guess. Returns (ok, error_message)."""
@@ -148,3 +148,65 @@ class GameService:
         game = self.game_model.find_by_id(game_id)
         rnd = self.round_model.find_by_id(round_id)
         socketio.emit("round_result", self.result_payload(game, rnd), to=game["code"])
+
+    # ── Payloads ────────────────────────────────────────────
+
+    def _guessed_ids(self, round_id):
+        return [g["user_id"] for g in self.guess_model.for_round(round_id)]
+
+    def _round_payload(self, game, rnd, started=None):
+        started = started or rnd["started_at"]
+        return {
+            "number": rnd["round_number"], "total": game["rounds_total"],
+            "lat": rnd["loc_lat"], "lng": rnd["loc_lng"],
+            "time_limit": game["time_limit"],
+            "ends_at": started + game["time_limit"],
+            "server_now": time.time(),
+            # Street View only when this round was approved against the budget.
+            "pano": rnd["pano_id"] if rnd["use_streetview"] else None,
+            "allow_move": config.STREETVIEW_ALLOW_MOVEMENT,
+        }
+
+    def _scoreboard(self, game_id):
+        players = [{"user_id": p["user_id"], "name": p["name"], "emoji": p["avatar_emoji"],
+                    "color": p["avatar_color"], "total_score": p["total_score"]}
+                   for p in self.game_model.players(game_id)]
+        return rank_players(players)
+
+    def _standings(self, game_id):
+        return self._scoreboard(game_id)
+
+    def result_payload(self, game, rnd):
+        results = [{
+            "user_id": g["user_id"], "name": g["name"], "emoji": g["avatar_emoji"],
+            "color": g["avatar_color"], "lat": g["lat"], "lng": g["lng"],
+            "distance_km": round(g["distance_km"], 1) if g["distance_km"] is not None else None,
+            "score": g["score"],
+        } for g in self.guess_model.for_round(rnd["id"])]
+        return {
+            "round_number": rnd["round_number"], "total_rounds": game["rounds_total"],
+            "is_last": rnd["round_number"] >= game["rounds_total"],
+            "answer": {"lat": rnd["loc_lat"], "lng": rnd["loc_lng"],
+                       "name": rnd["loc_name"], "country": rnd["loc_country"]},
+            "results": results, "scoreboard": self._scoreboard(game["id"]),
+            "next_in": config.ROUND_RESULT_DELAY,
+        }
+
+    def state_for(self, game, user_id):
+        """Everything a (re)connecting client needs to draw the game right now."""
+        state = {"status": game["status"], "code": game["code"],
+                 "scoreboard": self._scoreboard(game["id"]),
+                 "round": None, "guessed": [], "my_guess": None, "result": None}
+        rnd = self.round_model.current(game["id"])
+        if game["status"] == "playing" and rnd:
+            state["round"] = self._round_payload(game, rnd)
+            state["guessed"] = self._guessed_ids(rnd["id"])
+            mine = self.guess_model.user_for_round(rnd["id"], user_id)
+            if mine and mine["lat"] is not None:
+                state["my_guess"] = {"lat": mine["lat"], "lng": mine["lng"]}
+            if rnd["ended"]:
+                state["result"] = self.result_payload(game, rnd)
+        return state
+
+
+game_service = GameService()
