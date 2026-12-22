@@ -97,3 +97,54 @@ class GameService:
     def _finish(self, game_id, code):
         self.game_model.finish(game_id)
         socketio.emit("game_over", {"code": code, "standings": self._standings(game_id)}, to=code)
+
+  # ── Guessing ────────────────────────────────────────────
+
+    def submit_guess(self, code, user_id, lat, lng):
+        """Score and store a guess. Returns (ok, error_message)."""
+        try:
+            lat, lng = float(lat), float(lng)
+        except (TypeError, ValueError):
+            return False, "Invalid position."
+        if not (math.isfinite(lat) and math.isfinite(lng)
+                and -90 <= lat <= 90 and -180 <= lng <= 180):
+            return False, "Invalid position."
+
+        game = self.game_model.find_by_code(code)
+        if not game or game["status"] != "playing" or not self.game_model.has_player(game["id"], user_id):
+            return False, "You are not in a running game."
+
+        with _round_lock:
+            rnd = self.round_model.current(game["id"])
+            if not rnd or rnd["ended"]:
+                return False, "This round is over."
+            if time.time() > rnd["started_at"] + game["time_limit"] + config.GUESS_GRACE_SECONDS:
+                return False, "Time is up."
+            if self.guess_model.exists(rnd["id"], user_id):
+                return False, "You already guessed this round."
+
+            distance = haversine_km(lat, lng, rnd["loc_lat"], rnd["loc_lng"])
+            self.guess_model.create(game["id"], rnd["id"], user_id, lat, lng,
+                                    round(distance, 3), score_for_distance(distance))
+            guessed = len(self._guessed_ids(rnd["id"]))
+            total = self.game_model.player_count(game["id"])
+
+        socketio.emit("player_guessed",
+                      {"user_id": user_id, "count": guessed, "total": total}, to=code)
+        if guessed >= total:
+            self.end_round(game["id"], rnd["id"])
+        return True, ""
+
+    def end_round(self, game_id, round_id):
+        """Close a round once: record misses, update totals, send the results."""
+        with _round_lock:
+            if self.round_model.mark_ended(round_id) == 0:
+                return
+            for player in self.game_model.players(game_id):
+                if not self.guess_model.exists(round_id, player["user_id"]):
+                    self.guess_model.create_miss(game_id, round_id, player["user_id"])
+            self.game_model.update_totals(game_id)
+
+        game = self.game_model.find_by_id(game_id)
+        rnd = self.round_model.find_by_id(round_id)
+        socketio.emit("round_result", self.result_payload(game, rnd), to=game["code"])
