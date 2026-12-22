@@ -141,7 +141,7 @@ def test_full_game_two_players(app, make_user):
     best = res1["results"][0]
     assert best["score"] == 5000 and best["distance_km"] == 0
     assert res1["results"][1]["score"] < 1000
-        assert res1["answer"]["name"] and res1["scoreboard"][0]["placement"] == 1
+    assert res1["answer"]["name"] and res1["scoreboard"][0]["placement"] == 1
 
     # ── Round 2: only A guesses; B runs out of time ─────────
     r2 = wait_for([ga], "round_start", keep=[])
