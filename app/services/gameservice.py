@@ -52,3 +52,48 @@ class GameService:
         socketio.emit("game_started", {"code": game["code"]}, to=game["code"])
         socketio.start_background_task(self._run_game, game["id"], game["code"])
         return True, ""
+
+ # ── The game loop (one background task per game) ────────
+
+    def _run_game(self, game_id, code):
+        try:
+            socketio.sleep(config.GAME_START_DELAY)
+            for rnd in self.round_model.for_game(game_id):
+                if self.game_model.player_count(game_id) == 0:
+                    self.game_model.abandon(game_id)
+                    return
+                game = self.game_model.find_by_id(game_id)
+                self._begin_round(game, rnd)
+                self._wait_for_round(game, rnd)
+                socketio.sleep(config.ROUND_RESULT_DELAY)
+            self._finish(game_id, code)
+        except Exception:
+            log.exception("Game %s crashed", code)
+            self.game_model.abandon(game_id)
+            socketio.emit("game_aborted", {"message": "The game ended unexpectedly."}, to=code)
+
+    def _begin_round(self, game, rnd):
+        # Pick the Street View panorama (free lookup + budget check) BEFORE the
+        # clock starts, so network delay never eats into the players' time.
+        panorama = streetview_service.plan_round(
+            rnd["loc_lat"], rnd["loc_lng"], self.game_model.player_count(game["id"]))
+        if panorama:
+            self.round_model.set_streetview(
+                rnd["id"], panorama["pano_id"], panorama["lat"], panorama["lng"])
+            rnd = self.round_model.find_by_id(rnd["id"])
+
+        started = time.time()
+        self.round_model.start(rnd["id"], started)
+        socketio.emit("round_start", self._round_payload(game, rnd, started), to=game["code"])
+
+    def _wait_for_round(self, game, rnd):
+        deadline = time.time() + game["time_limit"] + config.GUESS_GRACE_SECONDS
+        while time.time() < deadline:
+            if self.round_model.find_by_id(rnd["id"])["ended"]:
+                return
+            socketio.sleep(0.4)
+        self.end_round(game["id"], rnd["id"])
+
+    def _finish(self, game_id, code):
+        self.game_model.finish(game_id)
+        socketio.emit("game_over", {"code": code, "standings": self._standings(game_id)}, to=code)
