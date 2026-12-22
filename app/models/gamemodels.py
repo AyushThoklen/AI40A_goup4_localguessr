@@ -253,3 +253,52 @@ class Round(BaseModel):
         db.close()
         return changed
 
+
+class Guess(BaseModel):
+    """A player's answer for one round (lat/lng are NULL if they ran out of time)."""
+
+    @property
+    def table(self):
+        return "guesses"
+
+    def create(self, game_id, round_id, user_id, lat, lng, distance_km, score):
+        db = Database()
+        db.insert(
+            "INSERT INTO guesses (game_id, round_id, user_id, lat, lng, distance_km, score) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (game_id, round_id, user_id, lat, lng, distance_km, score),
+        )
+        db.close()
+
+    def create_miss(self, game_id, round_id, user_id):
+        self.create(game_id, round_id, user_id, None, None, None, 0)
+
+    def exists(self, round_id, user_id):
+        db = Database()
+        row = db.fetch_one(
+            "SELECT id FROM guesses WHERE round_id = %s AND user_id = %s",
+            (round_id, user_id),
+        )
+        db.close()
+        return row is not None
+
+    def for_round(self, round_id):
+        db = Database()
+        rows = db.fetch_all(
+            "SELECT gu.user_id, gu.lat, gu.lng, gu.distance_km, gu.score, "
+            "u.name, u.avatar_emoji, u.avatar_color "
+            "FROM guesses gu JOIN users u ON u.id = gu.user_id "
+            "WHERE gu.round_id = %s ORDER BY gu.score DESC, gu.id",
+            (round_id,),
+        )
+        db.close()
+        return rows
+
+    def user_for_round(self, round_id, user_id):
+        db = Database()
+        row = db.fetch_one(
+            "SELECT * FROM guesses WHERE round_id = %s AND user_id = %s",
+            (round_id, user_id),
+        )
+        db.close()
+        return row
