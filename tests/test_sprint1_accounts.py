@@ -154,3 +154,4 @@ def test_oauth_account_creation_and_linking(make_user, make_client):
     model.link_oauth(existing["id"], "github", "gh-9")
     assert model.find_by_oauth("github", "gh-9")["id"] == existing["id"]
     assert UserController._read_identity("nope", None, {}) is None
+# 123
