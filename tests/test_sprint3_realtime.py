@@ -157,3 +157,4 @@ def test_full_game_two_players(app, make_user):
     standings = over["standings"]
     assert standings[0]["placement"] == 1 and standings[0]["total_score"] > standings[1]["total_score"]
     assert games.find_by_code(code)["status"] == "finished"
+# 12
