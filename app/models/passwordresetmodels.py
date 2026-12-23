@@ -48,3 +48,7 @@ class PasswordReset(BaseModel):
         db = Database()
         db.execute("UPDATE password_resets SET used = 1 WHERE id = %s", (reset_id,))
         db.close()
+# feat(auth):
+# add password
+# reset token
+# model
