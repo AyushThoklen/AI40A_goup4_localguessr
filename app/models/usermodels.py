@@ -140,3 +140,7 @@ class User(BaseModel):
         )
         db.close()
         return results
+# #mofified feat(auth):
+# add User model
+# with hashed
+# passwords
