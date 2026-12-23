@@ -200,3 +200,8 @@ class UserController(BaseController):
             return {"id": str(profile["id"]), "email": verified.lower() if verified else None,
                     "name": profile.get("name") or profile.get("login", "")}
         return None
+# feat(auth):
+# add
+# UserController
+# and home
+# action
