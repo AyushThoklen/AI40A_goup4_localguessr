@@ -82,3 +82,29 @@ class ProfileController(BaseController):
                             avatar_color=color, update_password=change_password)
         self.refresh_session(self.user_model.find_by_id(user_id))
         return self.flash_and_redirect("Profile saved.", "success", "profile.profile")
+
+    @login_required
+    def delete_account(self):
+        user_id = self.get_current_user_id()
+        user_row = self.user_model.find_by_id(user_id)
+        user = User.from_db(user_row)
+
+        # Confirm with the password, or by typing DELETE for social-login accounts.
+        if user.has_password():
+            confirmed = user.check_password(request.form.get("password", ""))
+        else:
+            confirmed = request.form.get("confirm_text", "").strip() == "DELETE"
+        if not confirmed:
+            return self.flash_and_redirect(
+                "Confirmation did not match, so your account was not deleted.",
+                "danger", "profile.profile")
+
+        # Step out of any lobby first so others are not left without a host.
+        game = self.game_model.active_for_user(user_id)
+        if game and game["status"] == "waiting":
+            lobby_service.leave(game, user_id)
+
+        self.user_model.delete_by_id(user_id)   # cascades to guesses, chat, resets
+        session.clear()
+        flash("Your account and all its data have been deleted.", "info")
+        return redirect(url_for("user.home"))
