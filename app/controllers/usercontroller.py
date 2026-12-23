@@ -204,4 +204,7 @@ class UserController(BaseController):
 # add
 # UserController
 # and home
-# action
+# # action
+# feat(auth):
+# add user
+# registration
