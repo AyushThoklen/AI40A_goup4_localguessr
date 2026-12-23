@@ -31,3 +31,54 @@ class ProfileController(BaseController):
             session.clear()
             return redirect(url_for("user.login"))
         return self._render(user_row)
+
+    @login_required
+    def update_profile(self):
+        user_id = self.get_current_user_id()
+        current = self.user_model.find_by_id(user_id)
+        name, email, bio, country = self.get_form_data("name", "email", "bio", "country")
+        email = email.lower()
+        emoji = request.form.get("avatar_emoji", "")
+        color = request.form.get("avatar_color", "")
+        current_pw = request.form.get("current_password", "")
+        new_pw = request.form.get("new_password", "")
+        confirm_pw = request.form.get("confirm_password", "")
+
+        error = None
+        if not name or len(name) > 50:
+            error = "Name is required (50 characters max)."
+        elif not valid_email(email):
+            error = "Please enter a valid email address."
+        elif len(bio) > 200:
+            error = "Bio must be 200 characters or fewer."
+        elif len(country) > 60:
+            error = "Country name is too long."
+        elif emoji not in AVATAR_EMOJIS or color not in AVATAR_COLORS:
+            error = "Please pick an avatar from the list."
+
+        user = User(name=name, email=email)
+        if not error and user.email_exists(exclude_id=user_id):
+            error = "That email is already used by another account."
+
+        change_password = bool(new_pw)
+        if not error and change_password:
+            if User.from_db(current).has_password() and \
+                    not User.from_db(current).check_password(current_pw):
+                error = "Current password is incorrect."
+            elif new_pw != confirm_pw:
+                error = "New passwords do not match."
+            else:
+                error = password_problem(new_pw)
+
+        if error:
+            flash(error, "danger")
+            return self._render({**current, "name": name, "email": email, "bio": bio,
+                                 "country": country, "avatar_emoji": emoji or current["avatar_emoji"],
+                                 "avatar_color": color or current["avatar_color"]})
+
+        if change_password:
+            user.set_password(new_pw)
+        user.update_profile(user_id, bio=bio, country=country, avatar_emoji=emoji,
+                            avatar_color=color, update_password=change_password)
+        self.refresh_session(self.user_model.find_by_id(user_id))
+        return self.flash_and_redirect("Profile saved.", "success", "profile.profile")
