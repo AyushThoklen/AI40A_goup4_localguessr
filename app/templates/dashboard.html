@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block name %}Dashboard - LocalGuessr{% endblock %}
+{% block content %}
+<h2>Performance overview</h2>
+
+{% if active %}
+<div class="alert alert-info row">
+    <span class="grow">You have a game {{ 'in progress' if active.status == 'playing' else 'lobby open' }} ({{ active.code }}).</span>
+    <a class="btn small" href="{{ url_for('game.game' if active.status == 'playing' else 'lobby.lobby', code=active.code) }}">Resume</a>
+</div>
+{% endif %}
+
+{% macro stat(value, label, suffix='') %}
+<div class="stat"><div class="v">{{ value if value is not none else '–' }}{{ suffix if value is not none else '' }}</div><div class="l">{{ label }}</div></div>
+{% endmacro %}
+
+<div class="card">
+    <div class="stats">
+        {{ stat(overview.games_played, 'Games played') }}
+        {{ stat(overview.wins, 'Wins') }}
+        {{ stat(overview.win_rate, 'Win rate', '%') }}
+        {{ stat(overview.avg_game_score, 'Avg game score') }}
+        {{ stat(overview.best_game_score, 'Best game') }}
+    </div>
+    <div class="stats" style="margin-top:.75rem">
+        {{ stat(overview.rounds_guessed, 'Rounds guessed') }}
+        {{ stat(overview.avg_round_score, 'Avg round score') }}
+        {{ stat(overview.best_round_score, 'Best round') }}
+        {{ stat(overview.avg_distance_km, 'Avg distance', ' km') }}
+        {{ stat(overview.best_distance_km, 'Closest guess', ' km') }}
+        {{ stat(overview.near_perfect_rounds, 'Near-perfect rounds') }}
+    </div>
+    {% if not overview.games_played %}
+    <p class="muted">No finished games yet - <a href="{{ url_for('lobby.play') }}">play your first match</a> to fill this in.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="row"><h3 class="grow" style="margin:0">Recent games</h3><a href="{{ url_for('stats.history') }}">Full history →</a></div>
+    {% if recent %}
+    <table>
+        <tr><th>Game</th><th>Mode</th><th>Place</th><th>Score</th><th>Played</th></tr>
+        {% for g in recent %}
+        <tr>
+            <td><a href="{{ url_for('stats.history_detail', code=g.code) }}">{{ g.code }}</a></td>
+            <td><span class="badge">{{ g.mode }}</span></td>
+            <td>{{ g.placement }} / {{ g.player_count }}{% if g.placement == 1 and g.player_count > 1 %} 🏆{% endif %}</td>
+            <td>{{ g.total_score }}</td>
+            <td class="muted">{{ g.ended_at|epoch }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}<p class="muted">Nothing here yet.</p>{% endif %}
+</div>
+{% endblock %}
