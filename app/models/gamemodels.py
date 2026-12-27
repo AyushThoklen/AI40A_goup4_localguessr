@@ -302,3 +302,6 @@ class Guess(BaseModel):
         )
         db.close()
         return row
+
+
+# 12
