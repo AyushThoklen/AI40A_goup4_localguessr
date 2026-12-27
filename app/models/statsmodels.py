@@ -92,3 +92,37 @@ class StatsModel:
                     "distance_km": _num(row["distance_km"]), "score": row["score"],
                 })
         return {"game": game, "standings": standings, "rounds": list(rounds.values())}
+
+    # ── Performance overview ────────────────────────────────
+
+    def overview(self, user_id):
+        db = Database()
+        games = db.fetch_all(GAME_LIST_SQL + "ORDER BY g.ended_at, g.id", (user_id,))
+        guess = db.fetch_one(
+            "SELECT COUNT(*) AS rounds, AVG(gu.distance_km) AS avg_distance, "
+            "MIN(gu.distance_km) AS best_distance, MAX(gu.score) AS best_round, "
+            "AVG(gu.score) AS avg_round, "
+            "SUM(CASE WHEN gu.score >= 4900 THEN 1 ELSE 0 END) AS near_perfect "
+            "FROM guesses gu JOIN games g ON g.id = gu.game_id "
+            "WHERE gu.user_id = %s AND g.status = 'finished' AND gu.lat IS NOT NULL",
+            (user_id,),
+        )
+        db.close()
+
+        multiplayer = [g for g in games if g["player_count"] > 1]
+        wins = sum(1 for g in multiplayer if g["placement"] == 1)
+        scores = [g["total_score"] for g in games]
+        return {
+            "games_played": len(games),
+            "multiplayer_games": len(multiplayer),
+            "wins": wins,
+            "win_rate": round(100 * wins / len(multiplayer)) if multiplayer else None,
+            "avg_game_score": round(sum(scores) / len(scores)) if scores else None,
+            "best_game_score": max(scores) if scores else None,
+            "rounds_guessed": guess["rounds"] or 0,
+            "avg_round_score": _num(guess["avg_round"], 0),
+            "best_round_score": guess["best_round"],
+            "avg_distance_km": _num(guess["avg_distance"]),
+            "best_distance_km": _num(guess["best_distance"], 2),
+            "near_perfect_rounds": int(guess["near_perfect"] or 0),
+        }
