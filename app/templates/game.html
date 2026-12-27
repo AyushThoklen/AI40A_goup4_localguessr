@@ -1,0 +1,36 @@
+
+    <div class="overlay" id="overlay-result">
+        <div class="panel card">
+            <h2 id="res-title"></h2>
+            <div id="result-map"></div>
+            <table>
+                <thead><tr><th>Player</th><th>Distance</th><th>Points</th><th>Total</th></tr></thead>
+                <tbody id="res-body"></tbody>
+            </table>
+            <p class="muted center" id="res-next" style="margin-bottom:0"></p>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay-final">
+        <div class="panel card center">
+            <h2>🏁 Final results</h2>
+            <table>
+                <thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead>
+                <tbody id="final-body"></tbody>
+            </table>
+            <div class="row" style="justify-content:center; margin-top:1rem">
+                <a class="btn" id="final-link" href="#">Round-by-round breakdown</a>
+                <a class="btn secondary" href="{{ url_for('lobby.play') }}">Play again</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>window.GAME = { code: "{{ game.code }}", userId: {{ session['user_id'] }}, mapsKey: {{ maps_key|tojson }} };</script>
+<script src="{{ url_for('static', filename='js/game.js') }}"></script>
+{# Google's Maps script is NOT loaded here: game.js loads it only for rounds that use Street View. #}
+{% endblock %}
