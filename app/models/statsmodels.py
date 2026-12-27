@@ -126,3 +126,55 @@ class StatsModel:
             "best_distance_km": _num(guess["best_distance"], 2),
             "near_perfect_rounds": int(guess["near_perfect"] or 0),
         }
+
+    # ── Analytics graphs ────────────────────────────────────
+
+    def analytics(self, user_id):
+        db = Database()
+        games = db.fetch_all(GAME_LIST_SQL + "ORDER BY g.ended_at DESC, g.id DESC LIMIT 20",
+                             (user_id,))
+        games.reverse()  # oldest -> newest for a left-to-right timeline
+
+        distances = {
+            row["game_id"]: row["d"]
+            for row in db.fetch_all(
+                "SELECT game_id, AVG(distance_km) AS d FROM guesses "
+                "WHERE user_id = %s AND distance_km IS NOT NULL GROUP BY game_id",
+                (user_id,),
+            )
+        }
+        round_scores = [
+            row["score"] for row in db.fetch_all(
+                "SELECT gu.score FROM guesses gu JOIN games g ON g.id = gu.game_id "
+                "WHERE gu.user_id = %s AND g.status = 'finished'",
+                (user_id,),
+            )
+        ]
+        countries = db.fetch_all(
+            "SELECT gr.loc_country AS country, COUNT(*) AS rounds, AVG(gu.score) AS avg_score "
+            "FROM guesses gu JOIN game_rounds gr ON gr.id = gu.round_id "
+            "JOIN games g ON g.id = gu.game_id "
+            "WHERE gu.user_id = %s AND g.status = 'finished' "
+            "GROUP BY gr.loc_country ORDER BY avg_score DESC LIMIT 10",
+            (user_id,),
+        )
+        db.close()
+
+        buckets = ["0-999", "1000-1999", "2000-2999", "3000-3999", "4000-5000"]
+        counts = [0] * 5
+        for score in round_scores:
+            counts[min(score // 1000, 4)] += 1
+
+        return {
+            "timeline": {
+                "labels": [f"#{g['code']}" for g in games],
+                "scores": [g["total_score"] for g in games],
+                "avg_distance": [_num(distances.get(g["id"])) for g in games],
+            },
+            "distribution": {"labels": buckets, "counts": counts},
+            "countries": {
+                "labels": [c["country"] for c in countries],
+                "scores": [_num(c["avg_score"], 0) for c in countries],
+                "rounds": [c["rounds"] for c in countries],
+            },
+        }
