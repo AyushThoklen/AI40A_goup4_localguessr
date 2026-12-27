@@ -36,3 +36,17 @@
                 <label for="c{{ loop.index }}" style="background: {{ c }}"></label>
                 {% endfor %}
             </div>
+
+            <h3 style="margin-top:1.4rem">{{ 'Change password' if has_password else 'Set a password' }}</h3>
+            <p class="muted" style="margin:0">Leave blank to keep things as they are.</p>
+            {% if has_password %}
+            <label for="current_password">Current password</label>
+            <input type="password" id="current_password" name="current_password" autocomplete="current-password">
+            {% endif %}
+            <label for="new_password">New password</label>
+            <input type="password" id="new_password" name="new_password" autocomplete="new-password">
+            <label for="confirm_password">Confirm new password</label>
+            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password">
+            <button class="btn block" type="submit">Save profile</button>
+        </form>
+    </div>
