@@ -40,4 +40,3 @@ class Location(BaseModel):
             for name, country, lat, lng in LOCATIONS:
                 self.add(name, country, lat, lng)
 
-# 12
