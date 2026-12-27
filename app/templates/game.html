@@ -1,3 +1,32 @@
+{% extends "base.html" %}
+{% block name %}Game {{ game.code }} - LocalGuessr{% endblock %}
+{% block bodyclass %}game{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block main %}
+<div class="game-wrap">
+    <!-- HD street view viewer (Google Street View panorama) -->
+    <div id="pano"></div>
+    <!-- Keyless fallback: still aerial imagery when no GOOGLE_MAPS_API_KEY is configured -->
+    <div id="pano-fallback"></div>
+    <div class="fallback-note" id="fallback-note" style="display:none">Aerial view (Street View unavailable for this round)</div>
+
+    <div class="hud">
+        <div class="pill" id="hud-round">Waiting…</div>
+        <div class="pill timer" id="hud-timer">--:--</div>
+        <div class="pill" id="hud-guessed"></div>
+        <div class="pill" id="hud-score">0 pts</div>
+    </div>
+
+    <!-- Interactive guessing canvas -->
+    <div id="guess-box" style="display:none">
+        <div id="guessmap"></div>
+        <button class="btn green block" id="guess-btn" type="button" disabled>Place your pin</button>
+    </div>
+
+    <div class="overlay show" id="overlay-wait"><div class="center big-msg" id="wait-msg">Connecting…</div></div>
 
     <div class="overlay" id="overlay-result">
         <div class="panel card">
