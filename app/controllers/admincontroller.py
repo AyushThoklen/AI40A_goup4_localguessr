@@ -51,3 +51,5 @@ class AdminController(BaseController):
         self.location_model.delete_by_id(location_id)
         flash("Location removed.", "info")
         return redirect(url_for("admin.locations"))
+ #ad
+ 
