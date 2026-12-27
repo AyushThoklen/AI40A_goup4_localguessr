@@ -30,4 +30,3 @@ class ChatMessage(BaseModel):
         db.close()
         return list(reversed(rows))
 
-# 12
