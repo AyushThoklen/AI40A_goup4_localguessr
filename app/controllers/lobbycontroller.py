@@ -49,7 +49,7 @@ class LobbyController(BaseController):
                 config.DEFAULT_TIME_LIMIT, config.DEFAULT_MAX_PLAYERS)
         return redirect(url_for("lobby.lobby", code=code))
 
-     # ── Private lobbies ─────────────────────────────────────
+     
 
     @login_required
     def create_lobby(self):
