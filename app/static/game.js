@@ -259,3 +259,30 @@
     $('wait-msg').textContent = text;
     show('overlay-wait', true);
   }
+
+  // ── Socket events ───────────────────────────────────────
+  socket.on('connect', () => {
+    socket.emit('join_game', { code: cfg.code }, resp => {
+      if (resp && !resp.ok) waitingMessage(resp.error || 'Could not join the game.');
+    });
+  });
+  socket.on('disconnect', () => waitingMessage('Connection lost - reconnecting…'));
+
+  socket.on('game_state', s => {
+    if (s.status === 'finished') { location.href = `/history/${cfg.code}`; return; }
+    if (s.status === 'waiting') { location.href = `/lobby/${cfg.code}`; return; }
+    if (s.status !== 'playing') { waitingMessage('This game was cancelled.'); return; }
+    renderScoreboard(s.scoreboard);
+    if (!s.round) { waitingMessage('Get ready… the first round is about to start!'); return; }
+    startRound(s.round, s.guessed, s.my_guess);
+    if (s.result) showResult(s.result);
+  });
+
+  socket.on('round_start', r => startRound(r, [], null));
+  socket.on('player_guessed', d => updateGuessed(d.count, d.total));
+  socket.on('round_result', showResult);
+  socket.on('game_over', d => showFinal(d.standings));
+  socket.on('game_aborted', d => waitingMessage(d.message || 'The game ended unexpectedly.'));
+
+  initGuessMap();
+})();
