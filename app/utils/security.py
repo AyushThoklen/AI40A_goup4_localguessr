@@ -21,4 +21,6 @@ def safe_next_url(url):
     if url and url.startswith("/") and not url.startswith("//") and "\\" not in url:
         return url
     return None
-#123
+
+#modified for security.
+# 123

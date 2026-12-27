@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block name %}LocalGuessr - guess where in the world you are{% endblock %}
+{% block content %}
+<section class="hero">
+    <h1>Dropped somewhere on Earth.<br>Can you tell where?</h1>
+    <p class="muted">Explore a Street View location, drop a pin on the map, and score points
+       for every kilometre you get right. Play public matches or invite friends to a private lobby.</p>
+    <p>
+        {% if session.get('user_id') %}
+        <a class="btn" href="{{ url_for('lobby.play') }}">Play now</a>
+        {% else %}
+        <a class="btn" href="{{ url_for('user.register') }}">Create an account</a>
+        <a class="btn secondary" href="{{ url_for('user.login') }}">Log in</a>
+        {% endif %}
+    </p>
+</section>
+<div class="grid cols-3">
+    <div class="card"><h3>🌍 Public matchmaking</h3><p class="muted">One click and you are matched with other players waiting for a game.</p></div>
+    <div class="card"><h3>🔒 Private lobbies</h3><p class="muted">Share a six-letter code, chat, get ready together, and let the host tune the rules.</p></div>
+    <div class="card"><h3>📈 Track your progress</h3><p class="muted">Match history, win rate and analytics graphs show how your guessing improves.</p></div>
+</div>
+{% endblock %}

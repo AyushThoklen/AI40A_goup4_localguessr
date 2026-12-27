@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block name %}Profile - LocalGuessr{% endblock %}
+{% block content %}
+<div class="grid cols-2">
+    <div>
+        <div class="card">
+            <div class="row">
+                <span class="avatar lg" style="background: {{ user.avatar_color }}">{{ user.avatar_emoji }}</span>
+                <div><h2 style="margin:0">{{ user.name }}</h2>
+                <span class="muted">{{ user.email }}{% if user.oauth_provider %} · linked to {{ user.oauth_provider|title }}{% endif %}</span></div>
+            </div>
+        </div>
+        <form class="card" method="POST" action="{{ url_for('profile.update_profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <h3>Customize your profile</h3>
+            <label for="name">Display name</label>
+            <input type="text" id="name" name="name" value="{{ user.name }}" maxlength="50" required>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ user.email }}" required>
+            <label for="country">Country</label>
+            <input type="text" id="country" name="country" value="{{ user.country }}" maxlength="60">
+            <label for="bio">Bio</label>
+            <textarea id="bio" name="bio" maxlength="200">{{ user.bio }}</textarea>
+
+            <label>Avatar</label>
+            <div class="picker">
+                {% for e in emojis %}
+                <input type="radio" name="avatar_emoji" id="e{{ loop.index }}" value="{{ e }}" {{ 'checked' if e == user.avatar_emoji }}>
+                <label for="e{{ loop.index }}">{{ e }}</label>
+                {% endfor %}
+            </div>
+            <label>Colour</label>
+            <div class="picker colors">
+                {% for c in colors %}
+                <input type="radio" name="avatar_color" id="c{{ loop.index }}" value="{{ c }}" {{ 'checked' if c == user.avatar_color }}>
+                <label for="c{{ loop.index }}" style="background: {{ c }}"></label>
+                {% endfor %}
+            </div>

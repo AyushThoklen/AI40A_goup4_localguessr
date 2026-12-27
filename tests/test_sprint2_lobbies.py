@@ -74,6 +74,7 @@ def test_create_validation(make_user):
         assert b"Rounds must" in r.data or b"Time limit" in r.data or b"Max players" in r.data \
             or b"whole numbers" in r.data
 
+
 def test_one_active_game_per_user(make_user):
     c, _ = make_user("Solo")
     code = create_private(c)
@@ -98,7 +99,8 @@ def test_host_leaving_transfers_host_and_empty_lobby_closes(make_user):
     guest.post(f"/lobby/{code}/leave")
     assert games.find_by_code(code) is None
 
-    def test_public_matchmaking_pairs_players(make_user):
+
+def test_public_matchmaking_pairs_players(make_user):
     a, _ = make_user("MatchA")
     b, _ = make_user("MatchB")
     c, _ = make_user("MatchC")
@@ -120,6 +122,7 @@ def test_private_lobbies_are_not_matchmade(make_user):
     code = create_private(host)
     assert _code_from(other.post("/play/matchmaking")) != code
 
+
 def test_dashboard_history_analytics_empty_state(make_user):
     c, _ = make_user("Newbie")
     assert b"No finished games yet" in c.get("/dashboard").data
@@ -127,3 +130,4 @@ def test_dashboard_history_analytics_empty_state(make_user):
     data = c.get("/analytics/data").get_json()
     assert data["timeline"]["labels"] == [] and data["distribution"]["counts"] == [0] * 5
     assert c.get("/history/ABCDEF").status_code == 404
+# 12

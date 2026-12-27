@@ -63,3 +63,8 @@ LocalGuessr Team
     except (smtplib.SMTPException, OSError) as error:
         print(f"Failed to send password reset email: {error}")
         return False
+# feat(auth):
+# add mailer
+# with console
+# fallback
+# 123
