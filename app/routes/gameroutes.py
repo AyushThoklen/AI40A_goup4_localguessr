@@ -10,3 +10,4 @@ class GameRoutes:
     def registerBlueprint(self):
         self.bp.route("/game/<code>")(self.controller.game)
         return self.bp
+# 12
