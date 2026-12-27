@@ -108,3 +108,4 @@ class ProfileController(BaseController):
         session.clear()
         flash("Your account and all its data have been deleted.", "info")
         return redirect(url_for("user.home"))
+# 121
