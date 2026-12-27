@@ -152,3 +152,110 @@
     tick();
     timerHandle = setInterval(tick, 250);
   }
+
+  // ── Screens ─────────────────────────────────────────────
+  function show(id, on) { $(id).classList.toggle('show', on); }
+
+  function startRound(r, guessedIds, myGuess) {
+    round = r;
+    if (r.server_now) clockOffset = r.server_now - Date.now() / 1000;
+    locked = false;
+    show('overlay-wait', false); show('overlay-result', false); show('overlay-final', false);
+    $('guess-box').style.display = 'block';
+    $('hud-round').textContent = `Round ${r.number} / ${r.total}`;
+    updateGuessed(guessedIds ? guessedIds.length : 0, null);
+    resetGuessMap();
+    guessMap.invalidateSize();
+    showLocation(r);
+    startTimer(r.ends_at);
+    if (myGuess) {                      // reconnecting after I already guessed
+      myMarker = L.marker([myGuess.lat, myGuess.lng], { icon: pin('📍', '#f46a6a') }).addTo(guessMap);
+      lock();
+    }
+  }
+
+  function updateGuessed(count, total) {
+    $('hud-guessed').textContent = total ? `${count}/${total} guessed` : (count ? `${count} guessed` : '');
+  }
+
+  function renderScoreboard(rows) {
+    const me = rows.find(p => p.user_id === cfg.userId);
+    if (me) $('hud-score').textContent = `${me.total_score.toLocaleString()} pts`;
+  }
+
+  function cell(tr, text) { const td = document.createElement('td'); td.textContent = text; tr.append(td); return td; }
+
+  function showResult(res) {
+    clearInterval(timerHandle);
+    locked = true;
+    $('guess-box').style.display = 'none';
+    show('overlay-wait', false); show('overlay-final', false);
+    show('overlay-result', true);
+    renderScoreboard(res.scoreboard);
+
+    $('res-title').textContent =
+      `Round ${res.round_number}/${res.total_rounds}: ${res.answer.name}, ${res.answer.country}`;
+
+    const totals = Object.fromEntries(res.scoreboard.map(p => [p.user_id, p.total_score]));
+    $('res-body').replaceChildren(...res.results.map(r => {
+      const tr = document.createElement('tr');
+      if (r.user_id === cfg.userId) tr.style.background = 'var(--panel-2)';
+      cell(tr, `${r.emoji} ${r.name}`);
+      cell(tr, r.distance_km === null ? 'no guess' : `${r.distance_km.toLocaleString()} km`);
+      cell(tr, `+${r.score.toLocaleString()}`);
+      cell(tr, (totals[r.user_id] || 0).toLocaleString());
+      return tr;
+    }));
+
+    // Result map: the answer, every guess, and a line from each guess to the answer.
+    if (!resultMap) {
+      resultMap = L.map('result-map', { worldCopyJump: true, minZoom: 1 });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(resultMap);
+      resultLayer = L.layerGroup().addTo(resultMap);
+    }
+    resultLayer.clearLayers();
+    const answer = [res.answer.lat, res.answer.lng];
+    L.marker(answer, { icon: pin('🎯', '#fff', 'answer') }).addTo(resultLayer);
+    const bounds = [answer];
+    res.results.forEach(r => {
+      if (r.lat === null) return;
+      L.polyline([[r.lat, r.lng], answer], { color: '#f1b44c', weight: 2, dashArray: '6 6' }).addTo(resultLayer);
+      L.marker([r.lat, r.lng], { icon: pin(r.emoji, r.color) }).addTo(resultLayer).bindTooltip(r.name);
+      bounds.push([r.lat, r.lng]);
+    });
+    resultMap.invalidateSize();
+    resultMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 8 });
+
+    // Countdown to the next round.
+    clearInterval(nextHandle);
+    let remaining = res.next_in;
+    const next = $('res-next');
+    const update = () => {
+      next.textContent = res.is_last ? 'Final results coming up…'
+        : `Next round in ${Math.max(remaining, 0)}s`;
+      remaining -= 1;
+    };
+    update();
+    nextHandle = setInterval(update, 1000);
+  }
+
+  function showFinal(standings) {
+    clearInterval(timerHandle); clearInterval(nextHandle);
+    $('guess-box').style.display = 'none';
+    show('overlay-wait', false); show('overlay-result', false); show('overlay-final', true);
+    $('final-body').replaceChildren(...standings.map(p => {
+      const tr = document.createElement('tr');
+      if (p.user_id === cfg.userId) tr.style.background = 'var(--panel-2)';
+      cell(tr, p.placement === 1 && standings.length > 1 ? '🏆 1' : String(p.placement));
+      cell(tr, `${p.emoji} ${p.name}`);
+      cell(tr, p.total_score.toLocaleString());
+      return tr;
+    }));
+    $('final-link').href = `/history/${cfg.code}`;
+  }
+
+  function waitingMessage(text) {
+    $('wait-msg').textContent = text;
+    show('overlay-wait', true);
+  }
