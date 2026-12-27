@@ -14,4 +14,3 @@ class ProfileRoutes:
         self.bp.route("/profile/delete", methods=["POST"])(c.delete_account)
         return self.bp
 
-# 123
