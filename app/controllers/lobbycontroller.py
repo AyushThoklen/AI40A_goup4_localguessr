@@ -28,8 +28,7 @@ class LobbyController(BaseController):
         active = self.game_model.active_for_user(self.get_current_user_id())
         return render_template("play.html", active=active, cfg=config)
 
-    # ── Public matchmaking ──────────────────────────────────
-
+   
     @login_required
     def matchmaking(self):
         user_id = self.get_current_user_id()
