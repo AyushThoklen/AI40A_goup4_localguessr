@@ -194,7 +194,7 @@ class Database:
         )
         """,
     ]
-     @staticmethod
+    @staticmethod
     def create_tables():
         """Create the database, its tables and the starter data."""
         Database.create_database()
