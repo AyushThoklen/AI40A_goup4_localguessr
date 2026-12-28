@@ -107,4 +107,3 @@ class LobbyController(BaseController):
                 socketio.emit("lobby_closed", {}, to=game["code"])
             flash("You left the lobby.", "info")
         return redirect(url_for("lobby.play"))
-# 12
