@@ -26,4 +26,3 @@ class GameController(BaseController):
         if game["status"] != "playing":
             return self.flash_and_redirect("That game was cancelled.", "info", "lobby.play")
         return render_template("game.html", game=game, maps_key=config.GOOGLE_MAPS_API_KEY)
-# 12
