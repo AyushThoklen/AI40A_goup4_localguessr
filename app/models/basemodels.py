@@ -51,5 +51,5 @@ class BaseModel(ABC):
         db.execute(f"DELETE FROM {self.table} WHERE id = %s", (record_id,))
         db.close()
 
+# 12
 
-# 123

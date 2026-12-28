@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block name %}Game {{ game.code }} - LocalGuessr{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('stats.history') }}">← Match history</a></p>
+<h2>Game {{ game.code }} <span class="badge">{{ game.mode }}</span></h2>
+<p class="muted">{{ game.ended_at|epoch }} · {{ game.rounds_total }} rounds · {{ game.time_limit }}s per round</p>
+
+<div class="card">
+    <h3>Final standings</h3>
+    <table>
+        <tr><th>#</th><th>Player</th><th>Score</th></tr>
+        {% for p in standings %}
+        <tr {% if p.user_id == session.get('user_id') %}style="background:var(--panel-2)"{% endif %}>
+            <td>{{ p.placement }}{% if p.placement == 1 and standings|length > 1 %} 🏆{% endif %}</td>
+            <td><span class="avatar" style="background: {{ p.avatar_color }}">{{ p.avatar_emoji }}</span> {{ p.name }}</td>
+            <td>{{ p.total_score }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% for r in rounds %}
+<div class="card">
+    <h3>Round {{ r.number }} - {{ r.name }}, {{ r.country }}</h3>
+    <table>
+        <tr><th>Player</th><th>Distance</th><th>Points</th></tr>
+        {% for g in r.guesses %}
+        <tr>
+            <td>{{ g.name }}</td>
+            <td>{% if g.distance_km is not none %}{{ '{:,.1f}'.format(g.distance_km) }} km{% else %}<span class="muted">no guess</span>{% endif %}</td>
+            <td>{{ g.score }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endfor %}
+<p><a class="btn" href="{{ url_for('lobby.play') }}">Play again</a></p>
+{% endblock %}

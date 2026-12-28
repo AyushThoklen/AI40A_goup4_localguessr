@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block name %}Match history - LocalGuessr{% endblock %}
+{% block content %}
+<h2>Match history <span class="muted" style="font-size:1rem">({{ total }} games)</span></h2>
+<div class="card">
+    {% if games %}
+    <table>
+        <tr><th>Game</th><th>Mode</th><th>Rounds</th><th>Players</th><th>Place</th><th>Score</th><th>Played</th></tr>
+        {% for g in games %}
+        <tr>
+            <td><a href="{{ url_for('stats.history_detail', code=g.code) }}">{{ g.code }}</a></td>
+            <td><span class="badge">{{ g.mode }}</span></td>
+            <td>{{ g.rounds_total }}</td>
+            <td>{{ g.player_count }}</td>
+            <td>{{ g.placement }}{% if g.placement == 1 and g.player_count > 1 %} 🏆{% endif %}</td>
+            <td>{{ g.total_score }}</td>
+            <td class="muted">{{ g.ended_at|epoch }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% if pages > 1 %}
+    <div class="pager">
+        {% if page > 1 %}<a href="{{ url_for('stats.history', page=page-1) }}">← Newer</a>{% endif %}
+        <span class="muted">Page {{ page }} of {{ pages }}</span>
+        {% if page < pages %}<a href="{{ url_for('stats.history', page=page+1) }}">Older →</a>{% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="muted">You have not finished a game yet. <a href="{{ url_for('lobby.play') }}">Play one</a>!</p>
+    {% endif %}
+</div>
+{% endblock %}

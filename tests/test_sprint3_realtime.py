@@ -157,4 +157,84 @@ def test_full_game_two_players(app, make_user):
     standings = over["standings"]
     assert standings[0]["placement"] == 1 and standings[0]["total_score"] > standings[1]["total_score"]
     assert games.find_by_code(code)["status"] == "finished"
-# 12
+
+    # reconnecting after the end redirects to the results
+    late = sock(app, ca)
+    late.emit("join_game", {"code": code})
+    assert wait_for(late, "game_state")["status"] == "finished"
+    assert ca.get(f"/game/{code}").status_code == 302
+
+    # ── Sprint 2 reports now have data ──────────────────────
+    winner_client = ca if standings[0]["user_id"] == games.find_by_code(code)["host_id"] else cb
+    page = winner_client.get("/dashboard").data
+    assert b"Games played" in page and b"No finished games yet" not in page
+    assert code.encode() in winner_client.get("/history").data
+    detail = winner_client.get(f"/history/{code}")
+    assert detail.status_code == 200 and b"Round 1" in detail.data and b"Round 2" in detail.data
+
+    data = winner_client.get("/analytics/data").get_json()
+    assert data["timeline"]["labels"] == [f"#{code}"]
+    assert sum(data["distribution"]["counts"]) == 2
+    assert data["timeline"]["scores"][0] == standings[0]["total_score"]
+
+    # only participants can open a game's breakdown
+    stranger, _ = make_user("Stranger")
+    assert stranger.get(f"/history/{code}").status_code == 404
+
+    from app.models.statsmodels import StatsModel
+    uid = standings[0]["user_id"]
+    overview = StatsModel().overview(uid)
+    assert overview["games_played"] == 1 and overview["wins"] == 1 and overview["win_rate"] == 100
+    assert overview["best_round_score"] >= 4900 and overview["rounds_guessed"] >= 1
+
+
+def test_public_match_autostarts_when_all_ready(app, make_user):
+    db = Database()     # other tests may have left public lobbies open; start clean
+    db.execute("UPDATE games SET status = 'abandoned' WHERE mode = 'public' AND status = 'waiting'")
+    db.close()
+    a, _ = make_user("AutoA")
+    b, _ = make_user("AutoB")
+    code = re.search(r"/lobby/([A-Z0-9]{6})", a.post("/play/matchmaking").headers["Location"]).group(1)
+    b.post("/play/matchmaking")
+    sa, sb = sock(app, a), sock(app, b)
+    sa.emit("join_lobby", {"code": code}); sb.emit("join_lobby", {"code": code})
+    assert games.find_by_code(code)["status"] == "waiting"           # B not ready yet
+    sb.emit("set_ready", {"code": code, "ready": True})
+    wait_for(sa, "game_started")
+    assert games.find_by_code(code)["status"] == "playing"
+    time.sleep(0.1)
+
+
+def test_game_state_for_reconnecting_player(app, make_user):
+    code, (ca, cb), (sa, sb) = make_lobby(make_user, app, name="Recon")
+    sa.emit("update_settings", {"code": code, "rounds": 2, "time_limit": 30, "max_players": 4})
+    sb.emit("set_ready", {"code": code, "ready": True})
+    sa.emit("start_game", {"code": code})
+    ga = sock(app, ca)
+    ga.emit("join_game", {"code": code})
+    first = wait_for(ga, "game_state")
+    assert first["status"] == "playing" and first["round"] is None or first["round"]["number"] == 1
+    r1 = wait_for(ga, "round_start") if first["round"] is None else first["round"]
+    ga.emit("submit_guess", {"code": code, "lat": 10.0, "lng": 10.0})
+
+    again = sock(app, ca)                       # refresh the page mid-round
+    again.emit("join_game", {"code": code})
+    state = wait_for(again, "game_state")
+    assert state["round"]["number"] == 1 and state["my_guess"] == {"lat": 10.0, "lng": 10.0}
+    assert len(state["guessed"]) == 1 and state["result"] is None
+
+
+def test_admin_locations(make_client, make_user):
+    admin = make_client()
+    assert admin.post("/login", data={"email": "admin@gmail.com", "password": "admin123"}).status_code == 302
+    assert b"Paris" in admin.get("/admin/locations").data
+    assert b"Added" in admin.post("/admin/locations/add", data={
+        "name": "Pokhara", "country": "Nepal", "lat": "28.2096", "lng": "83.9856"}, follow_redirects=True).data
+    assert b"already exists" in admin.post("/admin/locations/add", data={
+        "name": "Pokhara", "country": "Nepal", "lat": "1", "lng": "1"}, follow_redirects=True).data
+    assert b"Latitude must" in admin.post("/admin/locations/add", data={
+        "name": "Nowhere", "country": "X", "lat": "100", "lng": "0"}, follow_redirects=True).data
+
+    normal, _ = make_user("NotAdmin")
+    assert normal.get("/admin/locations").status_code == 302
+    assert normal.post("/admin/locations/add", data={"name": "x", "country": "y", "lat": 1, "lng": 1}).status_code == 302

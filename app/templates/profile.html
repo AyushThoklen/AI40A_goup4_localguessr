@@ -36,3 +36,36 @@
                 <label for="c{{ loop.index }}" style="background: {{ c }}"></label>
                 {% endfor %}
             </div>
+
+            <h3 style="margin-top:1.4rem">{{ 'Change password' if has_password else 'Set a password' }}</h3>
+            <p class="muted" style="margin:0">Leave blank to keep things as they are.</p>
+            {% if has_password %}
+            <label for="current_password">Current password</label>
+            <input type="password" id="current_password" name="current_password" autocomplete="current-password">
+            {% endif %}
+            <label for="new_password">New password</label>
+            <input type="password" id="new_password" name="new_password" autocomplete="new-password">
+            <label for="confirm_password">Confirm new password</label>
+            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password">
+            <button class="btn block" type="submit">Save profile</button>
+        </form>
+    </div>
+
+    <div>
+        <form class="card danger-zone" method="POST" action="{{ url_for('profile.delete_account') }}"
+              onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <h3>Delete account</h3>
+            <p class="muted">This permanently removes your profile, match history and statistics.</p>
+            {% if has_password %}
+            <label for="password">Confirm with your password</label>
+            <input type="password" id="password" name="password" required>
+            {% else %}
+            <label for="confirm_text">Type <b>DELETE</b> to confirm</label>
+            <input type="text" id="confirm_text" name="confirm_text" required>
+            {% endif %}
+            <button class="btn danger block" type="submit">Delete my account</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

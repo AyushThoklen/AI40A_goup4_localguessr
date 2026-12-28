@@ -304,4 +304,3 @@ class Guess(BaseModel):
         return row
 
 
-# 12

@@ -62,4 +62,3 @@ class BaseController:
     def flash_and_redirect(self, message, category, endpoint, **values):
         flash(message, category)
         return redirect(url_for(endpoint, **values))
-#base

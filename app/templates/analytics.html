@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block name %}Analytics - LocalGuessr{% endblock %}
+{% block content %}
+<h2>Analytics</h2>
+<p id="empty" class="muted" style="display:none">Finish a game to see your graphs.
+    <a href="{{ url_for('lobby.play') }}">Play now</a>.</p>
+<div id="charts" class="grid cols-2">
+    <div class="card"><h3>Score per game <span class="muted" style="font-size:.8rem">(last 20)</span></h3><div class="chart-box"><canvas id="c-scores"></canvas></div></div>
+    <div class="card"><h3>Average distance per game <span class="muted" style="font-size:.8rem">(km, lower is better)</span></h3><div class="chart-box"><canvas id="c-distance"></canvas></div></div>
+    <div class="card"><h3>Round score distribution</h3><div class="chart-box"><canvas id="c-dist"></canvas></div></div>
+    <div class="card"><h3>Best countries <span class="muted" style="font-size:.8rem">(avg points per round)</span></h3><div class="chart-box"><canvas id="c-country"></canvas></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>window.ANALYTICS_URL = "{{ url_for('stats.analytics_data') }}";</script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

@@ -194,7 +194,7 @@ class Database:
         )
         """,
     ]
-     @staticmethod
+    @staticmethod
     def create_tables():
         """Create the database, its tables and the starter data."""
         Database.create_database()
@@ -229,4 +229,3 @@ class Database:
         from app.models.locationmodels import Location
         Location().seed_if_empty()
 
-# 12
