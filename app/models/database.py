@@ -228,4 +228,4 @@ class Database:
 
         from app.models.locationmodels import Location
         Location().seed_if_empty()
-
+#database
