@@ -41,3 +41,4 @@ class Location(BaseModel):
                 self.add(name, country, lat, lng)
 
 # 44
+#street view
