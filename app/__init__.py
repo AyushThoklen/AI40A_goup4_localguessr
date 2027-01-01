@@ -1,28 +1,16 @@
-# ============================================================
-# SECTION 1: IMPORTS
-# Role: Import the libraries, Flask tools, extensions and
-# database class required to initialise the application.
-# ============================================================
-
 import datetime
 
-from flask import Flask, render_template, redirect, url_for, flash, request
+from flask import Flask, render_template, redirect, url_for, flash, request, session
 from flask_wtf.csrf import CSRFError
 
 import config
+from app.models.socialmodels import is_banned
 from app.extensions import socketio, csrf, oauth
 from app.models.database import Database
 
 
-# ============================================================
-# SECTION 2: OAUTH PROVIDER CONFIGURATION
-# Role: Register Google and GitHub login providers only when
-# their required credentials are available in config.py.
-# ============================================================
-
 def _register_oauth_providers():
-
-    # Google OAuth configuration
+    """Only providers with credentials in config.py are switched on."""
     if config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET:
         oauth.register(
             name="google",
@@ -31,8 +19,6 @@ def _register_oauth_providers():
             server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
             client_kwargs={"scope": "openid email profile"},
         )
-
-    # GitHub OAuth configuration
     if config.GITHUB_CLIENT_ID and config.GITHUB_CLIENT_SECRET:
         oauth.register(
             name="github",
@@ -45,52 +31,24 @@ def _register_oauth_providers():
         )
 
 
-# ============================================================
-# SECTION 3: FLASK APPLICATION FACTORY
-# Role: Create the Flask application, configure its secret key
-# and apply optional test configuration.
-# ============================================================
-
 def create_app(test_config=None):
-
+    # STEP 1: Create the Flask application
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
-
-    # Apply custom configuration when running tests
     if test_config:
         app.config.update(test_config)
 
-
-    # ========================================================
-    # SECTION 4: EXTENSION INITIALISATION
-    # Role: Initialise CSRF protection, OAuth authentication
-    # and Socket.IO real-time communication.
-    # ========================================================
-
+    # STEP 2: Extensions (CSRF protection, social login, real-time sockets)
     csrf.init_app(app)
     oauth.init_app(app)
-
     _register_oauth_providers()
-
     socketio.init_app(app, async_mode="threading")
 
-
-    # ========================================================
-    # SECTION 5: DATABASE INITIALISATION
-    # Role: Create or initialise the database tables inside
-    # the Flask application context.
-    # ========================================================
-
+    # STEP 3: Initialize database tables
     with app.app_context():
         Database.create_tables()
 
-
-    # ========================================================
-    # SECTION 6: BLUEPRINT REGISTRATION
-    # Role: Connect different application route modules to
-    # Flask so their URLs become available.
-    # ========================================================
-
+    # STEP 4: Register route blueprints using OOP route classes
     from app.routes.userroutes import UserRoutes
     from app.routes.profileroutes import ProfileRoutes
     from app.routes.statsroutes import StatsRoutes
@@ -98,95 +56,48 @@ def create_app(test_config=None):
     from app.routes.gameroutes import GameRoutes
     from app.routes.adminroutes import AdminRoutes
 
+    from app.routes.socialroutes import SocialRoutes
+    app.register_blueprint(SocialRoutes().registerBlueprint())
     app.register_blueprint(UserRoutes().registerBlueprint())
     app.register_blueprint(ProfileRoutes().registerBlueprint())
     app.register_blueprint(StatsRoutes().registerBlueprint())
     app.register_blueprint(LobbyRoutes().registerBlueprint())
     app.register_blueprint(GameRoutes().registerBlueprint())
+    app.register_blueprint(AdminRoutes().registerBlueprint(), url_prefix="/admin")
 
-    # Admin routes use the /admin URL prefix
-    app.register_blueprint(
-        AdminRoutes().registerBlueprint(),
-        url_prefix="/admin"
-    )
-
-
-    # ========================================================
-    # SECTION 7: SOCKET.IO EVENT HANDLERS
-    # Role: Register real-time event handlers for lobby chat,
-    # player readiness and game guesses.
-    # ========================================================
-
+    # STEP 5: Socket.IO event handlers (lobby chat, ready system, guesses)
     from app.sockets import register_socket_handlers
     register_socket_handlers()
 
+    @app.before_request
+    def block_banned():
+        if "user_id" in session and is_banned(session["user_id"]):
+            session.clear()
+            flash("This account has been suspended.", "danger")
 
-    # ========================================================
-    # SECTION 8: TEMPLATE GLOBAL VARIABLES
-    # Role: Make common variables available to all HTML
-    # templates without passing them manually from every route.
-    # ========================================================
-
+    # STEP 6: Template helpers and error pages
     @app.context_processor
     def inject_globals():
         return {
-            "oauth_providers": [
-                p for p in ("google", "github")
-                if oauth.create_client(p)
-            ],
+            "oauth_providers": [p for p in ("google", "github") if oauth.create_client(p)],
             "current_year": datetime.date.today().year,
         }
 
-
-    # ========================================================
-    # SECTION 9: CUSTOM TEMPLATE FILTERS
-    # Role: Provide reusable formatting functions inside
-    # Jinja2 HTML templates.
-    # ========================================================
-
     @app.template_filter("epoch")
     def epoch_filter(value):
-        """Format a Unix timestamp for display."""
-
+        """Format a unix timestamp (games.ended_at) for display."""
         if not value:
             return "-"
+        return datetime.datetime.fromtimestamp(int(value)).strftime("%d %b %Y, %H:%M")
 
-        return datetime.datetime.fromtimestamp(
-            int(value)
-        ).strftime("%d %b %Y, %H:%M")
-
-
-    # ========================================================
-    # SECTION 10: ERROR HANDLING
-    # Role: Handle common application errors and display
-    # appropriate messages to users.
-    # ========================================================
-
-    # Handle pages that do not exist
     @app.errorhandler(404)
     def not_found(_error):
-        return render_template(
-            "error.html",
-            code=404,
-            message="Page not found."
-        ), 404
+        return render_template("error.html", code=404, message="Page not found."), 404
 
-    # Handle expired or invalid CSRF tokens
     @app.errorhandler(CSRFError)
     def csrf_failed(_error):
-        flash(
-            "Your session expired. Please try again.",
-            "warning"
-        )
+        flash("Your session expired. Please try again.", "warning")
+        return redirect(request.referrer or url_for("user.home"))
 
-        return redirect(
-            request.referrer or url_for("user.home")
-        )
-
-
-    # ========================================================
-    # SECTION 11: RETURN APPLICATION
-    # Role: Return the fully configured Flask application.
-    # ========================================================
-
+        from app.sockets import voicesockets  # noqa: F401
     return app

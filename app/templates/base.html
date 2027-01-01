@@ -2,13 +2,21 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem('lg_theme')||''}catch(e){}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block name %}LocalGuessr{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@800&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/atlas.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/music-player.css') }}">
     {% block head %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/wow.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pro.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fx.css') }}">
 </head>
-<body class="{% block bodyclass %}{% endblock %}">
+<body class="{% block bodyclass %}{% endblock %}" data-room="{% block roomcode %}{% endblock %}">
     <header class="topbar">
         <div class="inner">
             <a class="brand" href="{{ url_for('user.home') }}">Local<span>Guessr</span></a>
@@ -18,9 +26,14 @@
                 <a href="{{ url_for('stats.dashboard') }}">Dashboard</a>
                 <a href="{{ url_for('stats.history') }}">History</a>
                 <a href="{{ url_for('stats.analytics') }}">Analytics</a>
+                <a href="{{ url_for('social.friends') }}">Friends</a>
+                <a href="{{ url_for('social.progress') }}">Leaderboard</a>
+                <a href="{{ url_for('social.maps') }}">My Maps</a>
+                {% if session.get('role') == 'admin' %}<a href="{{ url_for('social.moderation') }}">Reports</a>{% endif %}
                 {% if session.get('role') == 'admin' %}<a href="{{ url_for('admin.locations') }}">Locations</a>{% endif %}
                 {% endif %}
             </nav>
+            <button id="theme-toggle" class="btn small secondary" type="button" aria-label="Switch between light and dark">Light / dark</button>
             {% if session.get('user_id') %}
             <a class="userchip" href="{{ url_for('profile.profile') }}">
                 <span class="avatar" style="background: {{ session.get('avatar_color') }}">{{ session.get('avatar_emoji') }}</span>
@@ -45,6 +58,42 @@
     </main>
     <footer>© {{ current_year }} LocalGuessr</footer>
     {% endblock %}
+    <div id="localguessr-music-player" class="music-player">
+        <audio id="localguessr-music"
+               src="{{ url_for('static', filename='audio/localguessr-ambient.wav') }}"
+               loop preload="metadata"></audio>
+
+        <button id="music-toggle" type="button" aria-label="Play background music">
+            <span id="music-icon">♫</span>
+            <span id="music-label">Music off</span>
+        </button>
+
+        <div class="music-volume">
+            <span aria-hidden="true">♪</span>
+            <input id="music-volume" type="range"
+                   min="0" max="100" value="25"
+                   aria-label="Music volume">
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/music-player.js') }}"></script>
+    {% if self.roomcode()|trim %}
+    <div id="voice-panel" class="music-player" style="bottom: 4.6rem">
+        <button id="voice-toggle" type="button" aria-label="Turn on mic">
+            <span id="voice-icon">🔇</span>
+            <span id="voice-label">Mic off</span>
+        </button>
+        <div id="voice-participants" class="voice-participants"></div>
+    </div>
+    <div id="voice-sinks" hidden></div>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     {% block scripts %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/atlas.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/wow.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pro.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/bg.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/fx.js') }}"></script>
 </body>
 </html>

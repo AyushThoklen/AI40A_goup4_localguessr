@@ -56,7 +56,7 @@ class Database:
         """Close the database connection."""
         self.__connection.close()
 
-         # ── Schema ──────────────────────────────────────────────
+    # ── Schema ──────────────────────────────────────────────
 
     @staticmethod
     def create_database():
@@ -97,7 +97,7 @@ class Database:
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )
         """,
-                # Sprint 2/3 ─ game content
+        # Sprint 2/3 ─ game content
         """
         CREATE TABLE IF NOT EXISTS locations (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -193,7 +193,15 @@ class Database:
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )
         """,
+        "CREATE TABLE IF NOT EXISTS friendships (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, friend_id INT NOT NULL, status VARCHAR(10) NOT NULL, UNIQUE (user_id, friend_id), FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (friend_id) REFERENCES users(id) ON DELETE CASCADE)",
+        "CREATE TABLE IF NOT EXISTS invites (id INT AUTO_INCREMENT PRIMARY KEY, from_id INT NOT NULL, to_id INT NOT NULL, game_id INT NOT NULL, FOREIGN KEY (from_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (to_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE)",
+        "CREATE TABLE IF NOT EXISTS reports (id INT AUTO_INCREMENT PRIMARY KEY, reporter_id INT NOT NULL, target_id INT NOT NULL, reason VARCHAR(300) NOT NULL, FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (target_id) REFERENCES users(id) ON DELETE CASCADE)",
+        "CREATE TABLE IF NOT EXISTS custom_maps (id INT AUTO_INCREMENT PRIMARY KEY, owner_id INT NOT NULL, name VARCHAR(60) NOT NULL, FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE)",
+        "CREATE TABLE IF NOT EXISTS custom_map_locations (id INT AUTO_INCREMENT PRIMARY KEY, map_id INT NOT NULL, name VARCHAR(100) NOT NULL, country VARCHAR(60) NOT NULL, lat DOUBLE NOT NULL, lng DOUBLE NOT NULL, FOREIGN KEY (map_id) REFERENCES custom_maps(id) ON DELETE CASCADE)",
+        "CREATE TABLE IF NOT EXISTS game_maps (id INT AUTO_INCREMENT PRIMARY KEY, game_id INT NOT NULL, map_id INT NOT NULL, FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE, FOREIGN KEY (map_id) REFERENCES custom_maps(id) ON DELETE CASCADE)",
+        "CREATE TABLE IF NOT EXISTS bans (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL UNIQUE, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)"
     ]
+
     @staticmethod
     def create_tables():
         """Create the database, its tables and the starter data."""
@@ -211,22 +219,8 @@ class Database:
                 pass    # column already exists
 
         # A game that was running when the server stopped cannot continue.
-        db.execute("UPDATE games SET status = 'abandoned' WHERE status = 'playing'")
 
-        admin = db.fetch_one(
-            "SELECT id FROM users WHERE email = %s", ("admin@gmail.com",)
-        )
-        if not admin:
-            from werkzeug.security import generate_password_hash
-            db.execute(
-                "INSERT INTO users (name, email, password, role, avatar_emoji) "
-                "VALUES (%s, %s, %s, %s, %s)",
-                ("Admin", "admin@gmail.com", generate_password_hash("admin123"),
-                 "admin", "🛠️"),
-            )
         db.close()
 
         from app.models.locationmodels import Location
         Location().seed_if_empty()
-#database
-#for game

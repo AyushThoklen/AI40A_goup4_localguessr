@@ -1,0 +1,56 @@
+
+.music-player {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 15px;
+    border: 1px solid rgba(130, 160, 190, .25);
+    border-radius: 14px;
+    background: rgba(20, 28, 40, .94);
+    color: #e8eef8;
+    box-shadow: 0 8px 30px rgba(0,0,0,.25);
+    backdrop-filter: blur(12px);
+}
+
+.music-player button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#music-icon {
+    color: #65c9aa;
+    font-size: 21px;
+}
+
+.music-volume {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #9eafc4;
+}
+
+.music-volume input {
+    width: 76px;
+    accent-color: #4c8df6;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .music-player {
+        right: 12px;
+        bottom: 12px;
+        padding: 9px 12px;
+    }
+}

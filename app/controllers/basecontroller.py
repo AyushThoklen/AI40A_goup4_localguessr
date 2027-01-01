@@ -31,6 +31,7 @@ def admin_required(method):
         return method(self, *args, **kwargs)
     return wrapper
 
+
 class BaseController:
     """Parent class for all controllers."""
 

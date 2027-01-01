@@ -13,4 +13,3 @@ class ProfileRoutes:
         self.bp.route("/profile/update", methods=["POST"])(c.update_profile)
         self.bp.route("/profile/delete", methods=["POST"])(c.delete_account)
         return self.bp
-

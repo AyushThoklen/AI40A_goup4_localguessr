@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<form class="card" method="post" action="{{ url_for('social.add_friend') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="email">Friend’s email</label><input type="email" id="email" name="email" required><button class="btn block">Send request</button></form>
+<div class="card"><h3>Friends</h3>{% for f in rows %}<div class="row player"><span class="name">{{ f.avatar_emoji }} {{ f.name }} {% if f.status == 'pending' %}<span class="badge">pending</span>{% endif %}</span>
+{% if f.status == 'pending' and f.sender != me %}<form method="post" action="{{ url_for('social.answer_friend', row_id=f.id, action='accept') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small green">Accept</button></form>{% endif %}
+{% if f.status == 'accepted' and lobby and lobby.status == 'waiting' %}<form method="post" action="{{ url_for('social.invite', user_id=f.other) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small">Invite to lobby</button></form>{% endif %}
+<form method="post" action="{{ url_for('social.answer_friend', row_id=f.id, action='remove') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small secondary">Remove</button></form></div>
+{% else %}<p class="muted">No friends yet. Send a request above.</p>{% endfor %}</div>
+{% endblock %}

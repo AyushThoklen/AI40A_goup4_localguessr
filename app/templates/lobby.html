@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block roomcode %}{{ game.code }}{% endblock %}
 {% block name %}Lobby {{ game.code }} - LocalGuessr{% endblock %}
 {% block content %}
 <div class="row" style="margin-bottom:1rem">
@@ -28,7 +29,7 @@
         </div>
     </div>
 
-        <!-- Chat -->
+    <!-- Chat -->
     <div class="card">
         <h3>Lobby chat</h3>
         <div class="chat" id="chat"></div>
@@ -53,6 +54,114 @@
         </form>
     </div>
 </div>
+
+<!-- Game preparation experience -->
+<style>
+#game-preparing-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: radial-gradient(circle at 50% 35%, #203d68 0%, #101d32 48%, #080f1d 100%);
+    color: #fff;
+    text-align: center;
+}
+#game-preparing-overlay[hidden] {
+    display: none !important;
+}
+.preparing-content {
+    width: min(100%, 460px);
+    animation: prep-enter .5s ease both;
+}
+.preparing-globe {
+    font-size: clamp(76px, 16vw, 112px);
+    line-height: 1.3;
+    display: inline-block;
+    animation: prep-float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 24px rgba(96,165,250,.45));
+}
+.preparing-eyebrow {
+    color: #93c5fd;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    margin: 12px 0;
+}
+.preparing-title {
+    font-size: clamp(1.5rem, 5vw, 2.1rem);
+    font-weight: 800;
+    margin: 8px 0;
+}
+.preparing-description {
+    color: #cbd5e1;
+    line-height: 1.6;
+    margin: 12px auto 25px;
+}
+.preparing-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(255,255,255,.2);
+    border-top-color: #60a5fa;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: prep-spin .8s linear infinite;
+}
+.preparing-tip {
+    min-height: 54px;
+    padding: 15px;
+    border: 1px solid rgba(147,197,253,.22);
+    border-radius: 12px;
+    background: rgba(255,255,255,.06);
+    color: #dbeafe;
+    font-size: .92rem;
+    transition: opacity .25s ease;
+}
+.preparing-caption {
+    color: #94a3b8;
+    font-size: .78rem;
+    margin-top: 22px;
+}
+@keyframes prep-spin {
+    to { transform: rotate(360deg); }
+}
+@keyframes prep-float {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-12px) rotate(5deg); }
+}
+@keyframes prep-enter {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .preparing-globe, .preparing-spinner, .preparing-content {
+        animation: none;
+    }
+}
+</style>
+
+<div id="game-preparing-overlay" hidden role="status" aria-live="polite">
+    <div class="preparing-content">
+        <div class="preparing-eyebrow">LocalGuessr</div>
+        <div class="preparing-globe" aria-hidden="true">🌍</div>
+        <div class="preparing-title">Preparing your adventure</div>
+        <p class="preparing-description">
+            Discovering real 360° destinations around the world.
+            Your next challenge is almost ready.
+        </p>
+        <div class="preparing-spinner" aria-hidden="true"></div>
+        <div class="preparing-tip" id="preparing-tip">
+            🧭 Every destination has a story. Can you find it?
+        </div>
+        <div class="preparing-caption">
+            Finding unique locations · Verifying panoramas · Almost there
+        </div>
+    </div>
+</div>
+
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>

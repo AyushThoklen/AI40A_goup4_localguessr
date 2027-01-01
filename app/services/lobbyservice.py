@@ -38,7 +38,7 @@ class LobbyService:
         if state:
             socketio.emit("lobby_state", state, to=code)
 
-             # ── Settings ────────────────────────────────────────────
+    # ── Settings ────────────────────────────────────────────
 
     def parse_settings(self, rounds, time_limit, max_players, min_players=1):
         """Validate settings. Returns (settings_tuple, error_message)."""

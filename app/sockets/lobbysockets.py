@@ -133,6 +133,3 @@ def start_game(data):
         return {"ok": False, "error": "Everyone must be ready first."}
     ok, message = game_service.start(game)
     return {"ok": ok, "error": message}
-
-
-# 123

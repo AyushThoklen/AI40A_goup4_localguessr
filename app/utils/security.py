@@ -17,10 +17,7 @@ def password_problem(password):
 
 
 def safe_next_url(url):
-    """Only allow redirects to paths on this site."""
+    """Only allow redirects to paths on this site (blocks open-redirect tricks)."""
     if url and url.startswith("/") and not url.startswith("//") and "\\" not in url:
         return url
     return None
-
-#modified for security.
-# 123

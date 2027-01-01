@@ -50,6 +50,3 @@ class BaseModel(ABC):
         db = Database()
         db.execute(f"DELETE FROM {self.table} WHERE id = %s", (record_id,))
         db.close()
-
-# 12
-

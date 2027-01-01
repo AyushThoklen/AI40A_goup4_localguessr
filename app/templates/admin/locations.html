@@ -3,13 +3,11 @@
 {% block content %}
 <h2>Game locations <span class="muted" style="font-size:1rem">({{ locations|length }})</span></h2>
 <div class="card">
-    <h3>Street View budget</h3>
-    {% if sv_enabled %}
-    <p style="margin:0">{{ sv_used }} / {{ sv_limit }} panorama loads counted in {{ sv_month }}.
-        {% if sv_used >= sv_limit %}<span class="badge gold">limit reached - rounds use the aerial view</span>{% endif %}</p>
-    <p class="muted" style="margin:.4rem 0 0">Our own estimate. Google's Billing reports are the source of truth.</p>
+    <h3>Mapillary 360° imagery</h3>
+    {% if mapillary_enabled %}
+    <p style="margin:0">Mapillary is connected. Game rounds will search for nearby 360° panoramas.</p>
     {% else %}
-    <p class="muted" style="margin:0">Street View is off (set GOOGLE_MAPS_API_KEY and GOOGLE_SERVER_KEY). Rounds use the free aerial view.</p>
+    <p class="muted" style="margin:0">Mapillary is not configured. Set MAPILLARY_ACCESS_TOKEN in your .env file. Rounds will use aerial imagery.</p>
     {% endif %}
 </div>
 <form class="card" method="POST" action="{{ url_for('admin.add_location') }}">

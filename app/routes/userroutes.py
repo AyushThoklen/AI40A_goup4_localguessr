@@ -20,6 +20,3 @@ class UserRoutes:
         self.bp.route("/auth/<provider>")(c.oauth_login)
         self.bp.route("/auth/<provider>/callback")(c.oauth_callback)
         return self.bp
-# feat(auth):
-# add user
-# routes

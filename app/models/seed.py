@@ -25,7 +25,7 @@ LOCATIONS = [
     ("Mumbai", "India", 19.0760, 72.8777),
     ("Toronto", "Canada", 43.6532, -79.3832),
     ("Vancouver", "Canada", 49.2827, -123.1207),
-    ("Reykjavik", "Iceland", 64.1466, -21.9426), 
+    ("Reykjavik", "Iceland", 64.1466, -21.9426),
     ("Oslo", "Norway", 59.9139, 10.7522),
     ("Stockholm", "Sweden", 59.3293, 18.0686),
     ("Lisbon", "Portugal", 38.7223, -9.1393),
@@ -47,5 +47,4 @@ LOCATIONS = [
     ("Dubai", "United Arab Emirates", 25.2048, 55.2708),
     ("Queenstown", "New Zealand", -45.0312, 168.6626),
     ("Banff", "Canada", 51.1784, -115.5708),
-
 ]

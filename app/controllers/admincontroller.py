@@ -8,7 +8,7 @@ from flask import render_template, request, flash, redirect, url_for
 import config
 from app.controllers.basecontroller import BaseController, admin_required
 from app.models.locationmodels import Location
-from app.services.streetviewservice import streetview_service
+from app.services.mapillaryservice import mapillary_service
 
 
 class AdminController(BaseController):
@@ -21,10 +21,7 @@ class AdminController(BaseController):
         return render_template(
             "admin/locations.html",
             locations=self.location_model.find_all("country, name"),
-            sv_enabled=streetview_service.enabled(),
-            sv_used=streetview_service.used_this_month(),
-            sv_limit=config.STREETVIEW_MONTHLY_LIMIT,
-            sv_month=streetview_service.month_key(),
+            mapillary_enabled=mapillary_service.enabled(),
         )
 
     @admin_required
@@ -51,4 +48,3 @@ class AdminController(BaseController):
         self.location_model.delete_by_id(location_id)
         flash("Location removed.", "info")
         return redirect(url_for("admin.locations"))
- 

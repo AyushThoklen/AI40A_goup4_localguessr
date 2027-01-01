@@ -1,10 +1,11 @@
+
 import random
 import time
 
 from app.models.basemodels import BaseModel
 from app.models.database import Database
 
-CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O/1/I confusion
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 class Game(BaseModel):
@@ -53,8 +54,18 @@ class Game(BaseModel):
         db.close()
         return row
 
+    def playing_games(self):
+        """Return games interrupted while their status was playing."""
+        db = Database()
+        rows = db.fetch_all(
+            "SELECT * FROM games WHERE status = 'playing' ORDER BY id",
+            (),
+        )
+        db.close()
+        return rows
+
     def find_open_public(self, user_id):
-        """Oldest public lobby that still has a free seat (public matchmaking)."""
+        """Oldest public lobby that still has a free seat."""
         db = Database()
         row = db.fetch_one(
             "SELECT g.* FROM games g "
@@ -67,7 +78,6 @@ class Game(BaseModel):
         db.close()
         return row
 
-    
     # ── Players ─────────────────────────────────────────────
 
     def players(self, game_id):
@@ -85,7 +95,8 @@ class Game(BaseModel):
     def player_count(self, game_id):
         db = Database()
         row = db.fetch_one(
-            "SELECT COUNT(*) AS total FROM game_players WHERE game_id = %s", (game_id,)
+            "SELECT COUNT(*) AS total FROM game_players WHERE game_id = %s",
+            (game_id,),
         )
         db.close()
         return row["total"]
@@ -134,7 +145,10 @@ class Game(BaseModel):
 
     def set_host(self, game_id, user_id):
         db = Database()
-        db.execute("UPDATE games SET host_id = %s WHERE id = %s", (user_id, game_id))
+        db.execute(
+            "UPDATE games SET host_id = %s WHERE id = %s",
+            (user_id, game_id),
+        )
         db.execute(
             "UPDATE game_players SET is_ready = 1 WHERE game_id = %s AND user_id = %s",
             (game_id, user_id),
@@ -153,7 +167,8 @@ class Game(BaseModel):
             (game_id,),
         )
         db.close()
-          # ── Settings & status ───────────────────────────────────
+
+    # ── Settings & status ───────────────────────────────────
 
     def update_settings(self, game_id, rounds_total, time_limit, max_players):
         db = Database()
@@ -165,7 +180,7 @@ class Game(BaseModel):
         db.close()
 
     def begin(self, game_id, rounds_total):
-        """Atomically switch waiting -> playing. Returns 1 if this call did it."""
+        """Atomically switch waiting -> playing."""
         db = Database()
         changed = db.execute(
             "UPDATE games SET status = 'playing', rounds_total = %s, started_at = %s "
@@ -185,8 +200,12 @@ class Game(BaseModel):
 
     def abandon(self, game_id):
         db = Database()
-        db.execute("UPDATE games SET status = 'abandoned' WHERE id = %s", (game_id,))
+        db.execute(
+            "UPDATE games SET status = 'abandoned' WHERE id = %s",
+            (game_id,),
+        )
         db.close()
+
 
 class Round(BaseModel):
     """One round of a game. The location is copied in so history never breaks."""
@@ -200,8 +219,14 @@ class Round(BaseModel):
         round_id = db.insert(
             "INSERT INTO game_rounds (game_id, round_number, loc_name, loc_country, loc_lat, loc_lng) "
             "VALUES (%s, %s, %s, %s, %s, %s)",
-            (game_id, number, location["name"], location["country"],
-             location["lat"], location["lng"]),
+            (
+                game_id,
+                number,
+                location["name"],
+                location["country"],
+                location["lat"],
+                location["lng"],
+            ),
         )
         db.close()
         return round_id
@@ -214,6 +239,18 @@ class Round(BaseModel):
         )
         db.close()
         return rows
+
+    def recent_panorama_ids(self, limit=500):
+        """Return recently used panorama IDs to avoid repeating locations."""
+        db = Database()
+        rows = db.fetch_all(
+            "SELECT pano_id FROM game_rounds "
+            "WHERE pano_id IS NOT NULL "
+            "ORDER BY id DESC LIMIT %s",
+            (limit,),
+        )
+        db.close()
+        return {row["pano_id"] for row in rows}
 
     def current(self, game_id):
         """The latest round that has been started."""
@@ -248,14 +285,15 @@ class Round(BaseModel):
         """Atomic: returns 1 only for the caller that actually ended the round."""
         db = Database()
         changed = db.execute(
-            "UPDATE game_rounds SET ended = 1 WHERE id = %s AND ended = 0", (round_id,)
+            "UPDATE game_rounds SET ended = 1 WHERE id = %s AND ended = 0",
+            (round_id,),
         )
         db.close()
         return changed
 
 
 class Guess(BaseModel):
-    """A player's answer for one round (lat/lng are NULL if they ran out of time)."""
+    """A player's answer for one round."""
 
     @property
     def table(self):
@@ -302,5 +340,3 @@ class Guess(BaseModel):
         )
         db.close()
         return row
-
-

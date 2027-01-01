@@ -1,0 +1,39 @@
+/* Game shell: calm glass panels, a central main menu, an in-match menu. */
+.container{max-width:1280px}
+.topbar nav{justify-content:center;flex:1}
+.hubbed .topbar nav,.playing .topbar nav,.playing #localguessr-music-player,.playing #voice-panel{display:none}
+.card{border:1px solid rgba(160,230,235,.18);background:linear-gradient(160deg,rgba(24,74,100,.93),rgba(8,34,50,.93));
+box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
+:root[data-theme="light"] .card{background:linear-gradient(160deg,#fff,#e6f5f3)}
+.grid>.card{border:1px solid rgba(160,230,235,.18);border-top:5px solid hsl(var(--h) 80% 60%);
+box-shadow:0 18px 40px rgba(0,0,0,.35);animation:pop .6s cubic-bezier(.2,1.4,.4,1) calc(var(--i)*.07s) backwards}
+.hub{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(150px,auto);gap:16px;perspective:1100px;margin:1rem 0 2rem}
+.tile{display:flex;flex-direction:column;justify-content:flex-end;gap:.2rem;padding:1.2rem;border-radius:26px;color:#fff;overflow:hidden;position:relative;
+background:linear-gradient(145deg,hsl(var(--h) 78% 55%),hsl(calc(var(--h) + 35) 70% 28%));
+box-shadow:0 10px 0 hsl(var(--h) 60% 20%),0 24px 40px rgba(0,0,0,.4);transform-style:preserve-3d;
+transition:transform .25s cubic-bezier(.2,1.4,.4,1),filter .2s;animation:deal .7s cubic-bezier(.2,1.3,.4,1) calc(var(--i)*.07s) backwards}
+.tile:hover,.tile:focus-visible{filter:brightness(1.12);text-decoration:none}
+.tile b{font-family:var(--display);font-size:2rem;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.tile i{position:absolute;right:12px;top:8px;font-style:normal;font-size:4.2rem;transform:translateZ(45px);
+filter:drop-shadow(0 10px 6px rgba(0,0,0,.45));animation:float 3.6s ease-in-out calc(var(--i)*-.6s) infinite}
+.tile.play{grid-column:span 2;grid-row:span 2;align-items:center;text-align:center}
+.tile.play b{font-size:4.5rem}.tile.play .globe{width:min(300px,34vh)}
+@keyframes deal{from{opacity:0;transform:translateY(60px) rotateX(-55deg) scale(.85)}}
+@keyframes float{50%{translate:0 -9px;rotate:6deg}}
+.lobby-grid{display:grid;grid-template-columns:1.1fr 1.3fr 1fr;gap:16px;align-items:stretch;min-height:calc(100vh - 250px)}
+.lobby-grid>.card{display:flex;flex-direction:column;margin:0;animation:deal .6s backwards}
+.lobby-grid>.card:nth-child(2){animation-delay:.08s}.lobby-grid>.card:nth-child(3){animation-delay:.16s}
+.lobby-grid .chat{flex:1;height:auto;min-height:220px;max-height:55vh;overflow-y:auto}
+.lobby-grid #players+div{margin-top:auto!important}
+.lobby-grid .player{padding:.7rem;border-radius:14px;background:rgba(255,255,255,.08);margin-bottom:.5rem}
+#code:not(input){font-family:var(--display);font-size:3rem;letter-spacing:.12em;color:var(--sun)}
+#gear{position:fixed;right:14px;top:92px;z-index:1200;width:52px;height:52px;border-radius:16px;border:0;font-size:1.6rem;cursor:pointer;
+background:var(--panel);box-shadow:0 5px 0 var(--line);color:var(--text);transition:transform .3s}
+#gear:hover{transform:rotate(90deg)}
+#gmenu{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;background:rgba(2,14,22,.7);backdrop-filter:blur(8px);
+opacity:0;visibility:hidden;transition:.25s;perspective:900px}
+#gmenu>div{width:min(400px,92vw);max-height:92vh;overflow:auto;transform:rotateX(-30deg) translateY(40px);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+#gmenu.open{opacity:1;visibility:visible}#gmenu.open>div{transform:none}
+#gmenu .btn{display:block;width:100%;margin:.6rem 0}
+@media(max-width:900px){.lobby-grid{grid-template-columns:1fr}.hub{grid-template-columns:1fr 1fr}#gear{top:auto;bottom:14px;right:auto;left:14px}}
+@media(prefers-reduced-motion:reduce){.tile,.tile i,.lobby-grid>.card{animation:none}}

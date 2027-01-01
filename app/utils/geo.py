@@ -19,4 +19,3 @@ def score_for_distance(distance_km):
     if distance_km <= 0.025:
         return MAX_SCORE
     return round(MAX_SCORE * math.exp(-distance_km / SCORE_SCALE_KM))
-# 12

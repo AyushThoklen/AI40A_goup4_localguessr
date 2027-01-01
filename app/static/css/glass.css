@@ -1,0 +1,25 @@
+/* Liquid glass, seamless page transitions, settings menu, mini map. */
+html{background:#05061a}body{background:transparent!important}
+#space{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;view-transition-name:space}
+.card,.topbar,.tile,.alert,.h-card,.hud .pill{backdrop-filter:blur(16px) saturate(190%);-webkit-backdrop-filter:blur(16px) saturate(190%);
+border:1px solid rgba(255,255,255,.34)!important;
+box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -10px 24px rgba(255,255,255,.08),0 18px 44px rgba(0,0,0,.34)!important}
+.card,.topbar,.alert,.h-card{background:radial-gradient(260px circle at var(--mx,20%) var(--my,0%),rgba(255,255,255,.22),transparent 70%),rgba(20,32,70,.38)!important}
+:root[data-theme="light"] :is(.card,.topbar,.alert,.h-card){background:radial-gradient(260px circle at var(--mx,20%) var(--my,0%),#fff,transparent 70%),rgba(255,255,255,.52)!important}
+.tile{background:radial-gradient(240px circle at var(--mx,25%) var(--my,0%),rgba(255,255,255,.45),transparent 70%),
+linear-gradient(145deg,hsl(var(--h) 90% 58%/.62),hsl(calc(var(--h) + 40) 80% 34%/.46))}
+button.btn,a.btn{border-radius:99px;border:1px solid rgba(255,255,255,.5);background-image:linear-gradient(180deg,rgba(255,255,255,.34),transparent 55%)}
+#theme-toggle,#localguessr-music-player,#voice-panel{display:none!important}
+.topbar .inner{justify-content:space-between;padding-right:64px}
+#gear{top:20px;right:24px;border-radius:50%;font-size:1.9rem;line-height:1;border:1px solid rgba(255,255,255,.5);
+background:rgba(120,150,210,.3);backdrop-filter:blur(14px);box-shadow:inset 0 1px 2px #fff,0 8px 24px rgba(0,0,0,.35)}
+#gear:hover{transform:scale(1.1)}
+#guess-box{position:fixed!important;right:16px!important;bottom:16px!important;left:auto!important;top:auto!important}
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:.25s cubic-bezier(.4,0,.2,1) both vt-out}
+::view-transition-new(root){animation:.45s cubic-bezier(.16,1,.3,1) both vt-in}
+::view-transition-old(space){display:none}::view-transition-new(space){animation:none}
+@keyframes vt-out{to{opacity:0;transform:scale(1.03)}}
+@keyframes vt-in{from{opacity:0;transform:scale(.965) translateY(14px)}}
+@media(max-width:900px){#gear{top:20px;left:auto;right:18px;bottom:auto}#guess-box{width:62vw}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}

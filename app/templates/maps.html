@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Custom maps</h2>{% for m in maps %}<div class="card"><div class="row"><h3 class="grow">{{ m.name }} ({{ m.places }})</h3><form method="post" action="{{ url_for('social.delete_item', kind='map', item_id=m.id) }}" onsubmit="return confirm('Delete this map?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small danger">Delete</button></form></div>
+{% for p in places if p.map_id == m.id %}<div class="row player"><span class="name">{{ p.name }}, {{ p.country }}</span><form method="post" action="{{ url_for('social.delete_item', kind='place', item_id=p.id) }}" onsubmit="return confirm('Delete this place?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small danger">Delete</button></form></div>{% endfor %}</div>
+{% else %}<p class="muted">No maps yet. Add your first place below.</p>{% endfor %}
+<form class="card" method="post" action="{{ url_for('social.add_place') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<p class="muted">Click the map to fill in the coordinates.</p><div id="pick-map" style="height:320px"></div>
+{% for f, label in [('map','Map name'),('name','Place name'),('country','Country'),('lat','Latitude'),('lng','Longitude')] %}
+<label for="{{ f }}">{{ label }}</label><input type="text" id="{{ f }}" name="{{ f }}" {% if f == 'map' %}list="map-names"{% endif %} required>{% endfor %}
+<button class="btn block">Add place</button></form>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block scripts %}<datalist id="map-names">{% for m in maps %}<option value="{{ m.name }}">{% endfor %}</datalist>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('pick-map').setView([20, 0], 1);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+let pin;
+map.on('click', e => {
+  const p = e.latlng.wrap();
+  pin = pin ? pin.setLatLng(e.latlng) : L.circleMarker(e.latlng, { color: '#e53935' }).addTo(map);
+  document.getElementById('lat').value = p.lat.toFixed(5);
+  document.getElementById('lng').value = p.lng.toFixed(5);
+});
+</script>{% endblock %}

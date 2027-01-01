@@ -39,5 +39,3 @@ class Location(BaseModel):
         if self.count_all() == 0:
             for name, country, lat, lng in LOCATIONS:
                 self.add(name, country, lat, lng)
-
-#street view

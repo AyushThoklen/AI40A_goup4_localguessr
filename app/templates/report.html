@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<form class="card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="kind">Reason</label><select id="kind" name="kind"><option>Cheating</option><option>Abusive chat</option><option>Offensive name</option><option>Other</option></select>
+<label for="reason">What happened?</label>
+<textarea id="reason" name="reason" maxlength="300" required></textarea><button class="btn danger block">Send report</button></form>
+{% endblock %}

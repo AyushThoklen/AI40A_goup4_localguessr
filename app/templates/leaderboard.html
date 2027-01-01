@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card"><h2>Level {{ level.level }}</h2>
+<progress value="{{ level.percent }}" max="100"></progress><p class="muted">{{ level.xp }} / {{ level.next }} XP</p></div>
+<div class="card"><h3>Achievements</h3><div class="stats">{% for a in awards %}
+<div class="stat {{ '' if a.done else 'locked' }}"><b>{{ '🏅' if a.done else '🔒' }} {{ a.name }}</b><br>{{ a.how }}<br><progress value="{{ a.have }}" max="{{ a.goal }}"></progress> {{ a.have }}/{{ a.goal }}</div>{% endfor %}</div></div>
+<div class="card"><h3>Global leaderboard</h3>{% for p in board if p.id == session.user_id %}<p>You are ranked {{ board.index(p) + 1 }}.</p>{% endfor %}<table><tr><th>#</th><th>Player</th><th>Games</th><th>Points</th><th></th></tr>
+{% for p in board %}<tr class="{{ 'me' if p.id == session.user_id }}"><td>{{ loop.index }}</td><td>{{ p.avatar_emoji }} {{ p.name }}</td><td>{{ p.games }}</td><td>{{ p.points }}</td>
+<td>{% if p.id != session.user_id %}<a href="{{ url_for('social.report', user_id=p.id) }}">Report</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">Finish a game to appear here.</td></tr>{% endfor %}</table></div>
+{% endblock %}

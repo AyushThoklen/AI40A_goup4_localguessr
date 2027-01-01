@@ -29,14 +29,13 @@ class LobbyController(BaseController):
         return render_template("play.html", active=active, cfg=config)
 
     # ── Public matchmaking ──────────────────────────────────
-   
+
     @login_required
     def matchmaking(self):
         user_id = self.get_current_user_id()
         active = self.game_model.active_for_user(user_id)
         if active:
             return self._resume(active)
-
         game = self.game_model.find_open_public(user_id)
         if game:
             error = self.lobby_service.join(game, user_id)
@@ -49,7 +48,7 @@ class LobbyController(BaseController):
                 config.DEFAULT_TIME_LIMIT, config.DEFAULT_MAX_PLAYERS)
         return redirect(url_for("lobby.lobby", code=code))
 
-     # ── Private lobbies ─────────────────────────────────────
+    # ── Private lobbies ─────────────────────────────────────
 
     @login_required
     def create_lobby(self):
@@ -57,7 +56,6 @@ class LobbyController(BaseController):
         active = self.game_model.active_for_user(user_id)
         if active:
             return self._resume(active)
-
         settings, error = self.lobby_service.parse_settings(
             request.form.get("rounds"), request.form.get("time_limit"),
             request.form.get("max_players"))
@@ -73,7 +71,6 @@ class LobbyController(BaseController):
         active = self.game_model.active_for_user(user_id)
         if active:
             return self._resume(active)
-
         (code,) = self.get_form_data("code")
         game = self.game_model.find_by_code(code)
         if not game:
@@ -82,6 +79,22 @@ class LobbyController(BaseController):
         if error:
             return self.flash_and_redirect(error, "danger", "lobby.play")
         return redirect(url_for("lobby.lobby", code=game["code"]))
+
+    @login_required
+    def restart(self, code):
+        """Leave the current lobby or match, then look for a new one."""
+        user_id = self.get_current_user_id()
+        game = self.game_model.find_by_code(code)
+        if game and self.game_model.has_player(game["id"], user_id):
+            if game["status"] == "waiting":
+                self.lobby_service.leave(game, user_id)
+            elif game["status"] == "playing":
+                self.game_model.remove_player(game["id"], user_id)
+                if self.game_model.player_count(game["id"]) == 0:
+                    self.game_model.abandon(game["id"])
+        if request.form.get("to") == "menu":
+            return redirect("/")
+        return self.matchmaking()
 
     # ── The lobby page itself ───────────────────────────────
 

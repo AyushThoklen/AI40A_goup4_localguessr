@@ -1,6 +1,6 @@
 (function () {
   const cfg = window.LOBBY;
-  const socket = io();
+  const socket = io({ transports: ['polling'] });
   let state = null;
 
   const $ = id => document.getElementById(id);
@@ -19,7 +19,7 @@
     return span;
   }
 
-    // ── Render lobby state ──────────────────────────────────
+  // ── Render lobby state ──────────────────────────────────
   function render(s) {
     state = s;
     const isHost = s.host_id === cfg.userId;
@@ -123,8 +123,8 @@
     $('copy-code').textContent = 'Copied!';
     setTimeout(() => { $('copy-code').textContent = 'Copy'; }, 1500);
   };
-  
-// ── Socket events ───────────────────────────────────────
+
+  // ── Socket events ───────────────────────────────────────
   socket.on('connect', () => {
     socket.emit('join_lobby', { code: cfg.code }, resp => {
       if (resp && resp.status === 'playing') { location.href = `/game/${cfg.code}`; }
@@ -136,7 +136,61 @@
   socket.on('lobby_state', render);
   socket.on('chat_history', d => { chatEl.replaceChildren(); d.messages.forEach(addMessage); chatEl.scrollTop = chatEl.scrollHeight; });
   socket.on('chat_message', addMessage);
+
+  // ── Game preparation experience ─────────────────────────
+  const preparingOverlay = $('game-preparing-overlay');
+  const preparingTip = $('preparing-tip');
+
+  const preparationTips = [
+    '🧭 Every destination has a story. Can you find it?',
+    '🌍 Explore carefully. Small clues can reveal an entire country.',
+    '🏙️ Architecture, roads and signs can help identify your location.',
+    '🌐 Your next challenge could be anywhere in the world.',
+    '👀 Look at the landscape. Nature can give away your location.',
+    '📍 Trust your observations and make every guess count.'
+  ];
+
+  let preparationTimer = null;
+  let preparationTipIndex = 0;
+
+  function showPreparing() {
+    if (!preparingOverlay) return;
+
+    preparingOverlay.hidden = false;
+    preparingTipIndex = 0;
+    preparingTip.textContent = preparationTips[0];
+
+    clearInterval(preparationTimer);
+    preparationTimer = setInterval(() => {
+      preparationTipIndex = (preparationTipIndex + 1) % preparationTips.length;
+      preparingTip.textContent = preparationTips[preparationTipIndex];
+    }, 3500);
+  }
+
+  function hidePreparing() {
+    if (!preparingOverlay) return;
+
+    preparingOverlay.hidden = true;
+    clearInterval(preparationTimer);
+    preparationTimer = null;
+  }
+
+  socket.on('game_preparing', () => {
+    showPreparing();
+    notice('');
+  });
+
+  socket.on('game_preparation_failed', data => {
+    hidePreparing();
+    notice(
+      data && data.message
+        ? data.message
+        : 'Could not prepare the game. Please try again.'
+    );
+  });
+
   socket.on('game_started', () => { location.href = `/game/${cfg.code}`; });
+  socket.on('game_started', hidePreparing);
   socket.on('kicked', () => { location.href = '/play'; });
   socket.on('lobby_closed', () => { location.href = '/play'; });
 })();

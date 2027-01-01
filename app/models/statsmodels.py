@@ -178,5 +178,3 @@ class StatsModel:
                 "rounds": [c["rounds"] for c in countries],
             },
         }
-#182
-#1

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Reports</h2>{% for r in rows %}<div class="card row"><span class="grow"><b>{{ r.name }}</b>: {{ r.reason }}</span>
+{% for a, label in [('dismiss','Dismiss'),('ban','Ban player')] %}<form method="post" action="{{ url_for('social.resolve', report_id=r.id, action=a) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small">{{ label }}</button></form>{% endfor %}</div>
+{% else %}<p class="muted">No open reports.</p>{% endfor %}
+{% endblock %}
