@@ -84,3 +84,4 @@ class LobbyService:
 
 
 lobby_service = LobbyService()
+#enhance lobby service to handle joining and leaving lobbies, including host transfer and lobby closure.
