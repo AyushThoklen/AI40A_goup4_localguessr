@@ -30,3 +30,4 @@ def submit_guess(data):
     ok, error = game_service.submit_guess(
         str(data.get("code", "")).upper(), user_id, data.get("lat"), data.get("lng"))
     return {"ok": ok, "error": error}
+#make mapillary request quicker
