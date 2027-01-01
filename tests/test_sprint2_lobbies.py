@@ -130,4 +130,3 @@ def test_dashboard_history_analytics_empty_state(make_user):
     data = c.get("/analytics/data").get_json()
     assert data["timeline"]["labels"] == [] and data["distribution"]["counts"] == [0] * 5
     assert c.get("/history/ABCDEF").status_code == 404
-# 12

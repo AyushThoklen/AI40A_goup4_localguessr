@@ -156,8 +156,7 @@ def test_round_state_for_reconnect_keeps_panorama(app, make_user, keys, monkeypa
     assert sv.used_this_month() == used
 
 
-def test_admin_page_shows_budget(make_client, keys):
-    admin = make_client()
-    admin.post("/login", data={"email": "admin@gmail.com", "password": "admin123"})
+def test_admin_page_shows_budget(make_admin, keys):
+    admin = make_admin()
     page = admin.get("/admin/locations").data
-    assert b"Street View budget" in page and b"panorama loads counted" in page
+    assert b"Mapillary 360\xc2\xb0 imagery" in page and b"not configured" in page

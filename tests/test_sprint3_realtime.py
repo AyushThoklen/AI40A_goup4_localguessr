@@ -224,9 +224,8 @@ def test_game_state_for_reconnecting_player(app, make_user):
     assert len(state["guessed"]) == 1 and state["result"] is None
 
 
-def test_admin_locations(make_client, make_user):
-    admin = make_client()
-    assert admin.post("/login", data={"email": "admin@gmail.com", "password": "admin123"}).status_code == 302
+def test_admin_locations(make_admin, make_user):
+    admin = make_admin()
     assert b"Paris" in admin.get("/admin/locations").data
     assert b"Added" in admin.post("/admin/locations/add", data={
         "name": "Pokhara", "country": "Nepal", "lat": "28.2096", "lng": "83.9856"}, follow_redirects=True).data

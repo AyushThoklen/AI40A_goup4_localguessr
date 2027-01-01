@@ -1,104 +1,234 @@
 # LocalGuessr
 
-A GeoGuessr-style multiplayer geography game. Flask + raw PyMySQL (no SQLAlchemy),
-structured like the `40A` reference project: **routes → controllers → models**, with
-`BaseController` / `BaseModel` parents and OOP route classes.
+A GeoGuessr-style multiplayer geography game built with Flask, raw PyMySQL, Flask-SocketIO and vanilla JavaScript. The code is organized into routes, controllers, models, services and socket handlers.
 
-## Run it
+## Features
+
+- User registration, login and profile customization
+- Optional Google and GitHub sign-in
+- Password reset (email delivery is optional)
+- Dashboard, match history and analytics
+- Public matchmaking and private lobbies with join codes
+- Real-time lobby chat, ready status and host controls
+- Multiplayer rounds, timed guesses and scoring
+- Mapillary location/panorama sourcing
+- Optional Google Street View; free aerial imagery fallback
+- Admin location management
+
+## Requirements
+
+- Python 3.11 or newer
+- MySQL Server 8.x (or compatible MySQL server)
+- Git (optional, for collaboration)
+- VS Code (recommended)
+
+## Setup on macOS
+
+1. Install Python 3 and MySQL Server. Start the MySQL service.
+2. Open Terminal and enter the project directory:
 
 ```bash
+cd /path/to/LocalGuessr
+```
+
+3. Create and activate a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+4. Install dependencies:
+
+```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-# MySQL must be running. Defaults: root/root @ localhost, database "localguessr"
-# (created automatically). Override with env vars, see config.py.
-python run.py            # http://localhost:5000
 ```
 
-Seeded admin: `admin@gmail.com` / `admin123` (change it). 41 starter locations are
-inserted on first run; admins manage them at `/admin/locations`.
+5. Create your local environment file:
 
-### Optional keys (set as environment variables, see `config.py`)
+```bash
+cp .env.example .env
+```
 
-| Feature | Variables |
-|---|---|
-| HD Street View | `GOOGLE_MAPS_API_KEY` + `GOOGLE_SERVER_KEY`, see **Street View on the free tier** below. Without them the game shows a free aerial view. |
-| Google login | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect URI `http://localhost:5000/auth/google/callback` |
-| GitHub login | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`; redirect URI `http://localhost:5000/auth/github/callback` |
-| Password-reset e-mail | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`. Unset = the reset link is printed in the server console. |
+Open `.env` in VS Code and set `SECRET_KEY`, `MYSQL_PASSWORD`, and the API credentials you have. Generate a secret key with:
 
-Social buttons only appear for providers that have credentials.
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
 
-## Sprint map
+Paste the generated value after `SECRET_KEY=`. Do not share `.env`.
 
-| Sprint | Feature | Where |
+6. Create the MySQL database user/database as appropriate for your local MySQL installation. The configured MySQL user must have permission to create the `localguessr` database and tables. The app creates the database, tables and starter locations on first launch.
+
+7. Start the app:
+
+```bash
+python run.py
+```
+
+Open http://localhost:5001.
+
+## Setup on Windows
+
+1. Install Python 3 (select **Add Python to PATH**), MySQL Server 8.x and VS Code.
+2. Open PowerShell and move into the project directory:
+
+```powershell
+cd C:\path\to\LocalGuessr
+```
+
+3. Create and activate a virtual environment:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation for this terminal, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+4. Install dependencies:
+
+```powershell
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+5. Create the environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` in VS Code. Set `SECRET_KEY`, `MYSQL_PASSWORD`, and any API credentials. Generate a secret key:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Paste the generated value after `SECRET_KEY=`. Do not share `.env`.
+
+6. Ensure MySQL is running and the configured MySQL user can create the `localguessr` database and tables. The app creates these on first launch.
+
+7. Start the app:
+
+```powershell
+python run.py
+```
+
+Open http://localhost:5001.
+
+## API keys and optional integrations
+
+The core app starts without optional OAuth, Google Street View, or SMTP credentials. Mapillary and Geoapify credentials are used by location/panorama features; add your own keys in `.env`.
+
+| Integration | Environment variables | Notes |
 |---|---|---|
-| 1 | User registration | `UserController.register`, `User` model |
-| 1 | OAuth social login | `UserController.oauth_login/oauth_callback` (Authlib) |
-| 1 | Profile customization | `ProfileController.update_profile` (avatar, colour, bio, country, password) |
-| 1 | Password recovery | `UserController.forgot_password/reset_password`, `PasswordReset` model (hashed, one-time, 30 min) |
-| 1 | Account deletion | `ProfileController.delete_account` (password or typed `DELETE`) |
-| 2 | Performance overview | `/dashboard`, `StatsModel.overview` |
-| 2 | Match history log | `/history`, `/history/<code>`, `StatsModel.history/game_detail` |
-| 2 | Analytics graphs | `/analytics` + `/analytics/data` (Chart.js) |
-| 2 | Public matchmaking | `LobbyController.matchmaking` → `Game.find_open_public` |
-| 2 | Private game lobbies | `LobbyController.create_lobby/join_lobby` (6-letter codes) |
-| 3 | Real-time lobby chat | `app/sockets/lobbysockets.py` (`chat_message`) |
-| 3 | Host settings panel | `update_settings`, `kick_player` (host only) |
-| 3 | Player ready system | `set_ready`; host starts, public lobbies auto-start |
-| 3 | HD Street View viewer | `static/js/game.js` (Google Street View panorama) |
-| 3 | Interactive guessing canvas | Leaflet map in `game.js`, scoring in `GameService` |
+| Mapillary | `MAPILLARY_ACCESS_TOKEN` | Supply your own access token. |
+| Geoapify | `GEOAPIFY_API_KEY` | Supply your own API key. |
+| Google Street View | `MAPILLARY_ACCESS_TOKEN`, `GEOAPIFY_API_KEY` | Optional. Restrict keys and monitor billing/quotas in Google Cloud. |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Authorized redirect URI: `http://localhost:5001/auth/google/callback`. |
+| GitHub sign-in | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. Authorization callback URL: `http://localhost:5001/auth/github/callback`. |
+| Password-reset email | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional. If `MAIL_SERVER` is blank, reset link is printed in the server terminal. |
 
-## Street View on the free tier
+For OAuth, add the exact callback URL above to the provider's application settings. If you change `BASE_URL` or the local port, update the callback URL to match the app's actual externally reachable URL.
 
-Google's Dynamic Street View was 5,000 free loads/month when this was written (then $14 per 1,000;
-check https://developers.google.com/maps/billing-and-pricing/pricing). A billing account is required
-even for the free tier. The app is built to stay under the cap:
+## Create an administrator
 
-- Free **metadata** lookups (server key) find a real panorama before a round, so no load is wasted on places without coverage.
-- A monthly counter (`streetview_usage` table) reserves one load per player per round. At `STREETVIEW_MONTHLY_LIMIT` (default 4000) rounds switch to the free aerial view. See the count on `/admin/locations`.
-- Google's script loads only for rounds that use Street View. The guess map is Leaflet/OpenStreetMap, so no Maps billing.
-- Walking along the road is off (each step is another billed load). `STREETVIEW_ALLOW_MOVEMENT=1` turns it on and budgets 4 loads per player.
+There is no hardcoded default administrator account. After the app has successfully started once (so its database and tables exist), stop the server and run:
 
-Google Cloud setup:
-1. Create a project, link a billing account, and add a **budget alert** (alerts warn, they do not stop spending).
-2. Enable **Maps JavaScript API** and **Street View Static API**.
-3. Browser key: restrict to HTTP referrers (`http://localhost:5000/*` plus your domain) and to Maps JavaScript API. Set it as `GOOGLE_MAPS_API_KEY`.
-4. Server key: restrict to Street View Static API (and to your server IP once deployed). Set it as `GOOGLE_SERVER_KEY`.
-5. In APIs & Services > Quotas, lower the daily quota of Maps JavaScript API as a second safety net.
-
-The counter is our own estimate; Google's Billing reports are the source of truth.
-
-## Layout
-
-```
-app/
-  models/       database.py (raw SQL), basemodels.py, user/game/chat/stats models
-  controllers/  basecontroller.py + one controller per area
-  routes/       OOP route classes that register Blueprints
-  services/     lobbyservice.py, gameservice.py (round loop, scoring)
-  sockets/      Socket.IO handlers for lobby and game
-  templates/ static/
-tests/          pytest suite (37 tests)
+```bash
+python create_admin.py
 ```
 
-## Game rules
-
-Score per round is `5000 · e^(−distance / 1492.7 km)`. A round ends when everyone has
-guessed or the timer runs out; players who did not guess get 0. Settings limits live in
-`config.py`.
+Enter an admin name, email and a strong password when prompted. The script creates a new admin account and refuses to overwrite an existing email or change its role.
 
 ## Tests
+
+The automated tests use a SQLite compatibility shim and do not require MySQL:
 
 ```bash
 pytest
 ```
 
-The suite runs on a SQLite stand-in for PyMySQL (`tests/sqlite_shim.py`) so it needs no
-database server. It checks application logic, **not** MySQL itself, so also try the app
-against a real MySQL server.
+The tests cover application logic; also test the app manually against your own MySQL server and API accounts.
 
-## Known limits
+## Working with the code
 
-- The round's coordinates are sent to the browser (needed to load Street View), so a
-  determined player can cheat with dev tools. Fine for a class project, not for ranked play.
-- Real-time state lives in one server process. Run a single instance.
-- No login rate-limiting yet.
+Open the `LocalGuessr` folder in VS Code. You can edit the Python files, templates, CSS and JavaScript, then restart the Flask server to test changes. Keep `.env` private and never commit it.
+
+Suggested Git workflow for collaboration:
+
+```bash
+git checkout -b feature/your-feature
+git add .
+git commit -m "Describe the change"
+git push -u origin feature/your-feature
+```
+
+Open a Pull Request on GitHub so changes can be reviewed and merged. Do not commit `.env`, virtual environments, database files or API secrets.
+
+## Project structure
+
+```text
+app/
+  controllers/  Request/business controllers
+  models/       MySQL models and database schema
+  routes/       Flask blueprints
+  services/     Game, lobby and map services
+  sockets/      Real-time Socket.IO handlers
+  templates/    Jinja HTML templates
+  static/       CSS, JavaScript and audio
+tests/          Automated tests
+config.py       Environment-based configuration
+create_admin.py Interactive first-admin setup
+run.py          Development server entry point
+```
+
+## Troubleshooting
+
+- **MySQL connection refused:** make sure the MySQL service is running and check `MYSQL_HOST`, `MYSQL_USER` and `MYSQL_PASSWORD`.
+- **Access denied / cannot create database:** grant the configured MySQL user permission to create the database, or create it manually and grant table privileges.
+- **Missing Python package:** activate `.venv` and run `pip install -r requirements.txt`.
+- **OAuth button missing:** the corresponding provider client ID and secret must both be set in `.env`; restart the app after editing.
+- **OAuth redirect mismatch:** the callback URL in the provider console must exactly match the URL configured for this app.
+- **Map/Street View unavailable:** check the relevant API credentials, provider restrictions, quotas and billing settings. Google Street View is optional.
+- **Port 5001 is busy:** stop the other process using that port before starting LocalGuessr.
+
+## Security reminders
+
+- Each developer must create their own `.env` with their own API credentials and database password.
+- Never send `.env`, OAuth client secrets, API tokens, database dumps or private keys through chat or GitHub.
+- Restrict API keys to the required APIs and origins, and monitor usage.
+- This is a development/class project. Do not expose the Flask debug server directly to the public internet.
+
+
+## Additional social and progression features (merged from v6)
+- Friends and friend requests, including lobby invites.
+- XP, levels, achievements, and a global leaderboard.
+- Player reporting and admin report review.
+- Custom map creation and place management.
+
+The game viewer remains Mapillary-based. No Google Maps Street View key is required.
+
+
+## Mapillary setup (this merged build)
+1. Create `.env` from `.env.example`.
+2. Set `MAPILLARY_ACCESS_TOKEN` and `GEOAPIFY_API_KEY`.
+3. Set your MySQL connection values and a strong `SECRET_KEY`.
+4. Install dependencies with `pip install -r requirements.txt`.
+5. Start MySQL, then run `python run.py` (default port 5001 in this package).
+
+The game round viewer and panorama selection remain Mapillary-based. The Google Street View
+iframe service is not used by the game.
+
+## Merge notes
+This package combines the Mapillary friend build with v6's social/progression modules:
+friends, invites, leaderboard/XP/achievements, reports/moderation, and custom-map
+creation/management. Existing Mapillary panorama selection, game preparation, lobby
+chat/ready/settings, music player, and the Mapillary game viewer were retained.

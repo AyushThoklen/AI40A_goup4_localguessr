@@ -1,15 +1,40 @@
 import os
+from dotenv import load_dotenv
 
+load_dotenv()
 # ── Flask settings ──────────────────────────────────────────
-SECRET_KEY = os.environ.get("SECRET_KEY", "change-this-to-a-random-secret-key")
-BASE_URL = os.environ.get("BASE_URL", "http://localhost:5000")
+import secrets
+
+_KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".dev_secret_key")
+
+
+def _dev_secret_key():
+    """A fallback so the app still runs with no SECRET_KEY in .env (e.g. first
+    run, or in tests). Persisted to a local file so sessions survive a
+    restart; this is for local development only, never for a real deployment."""
+    if os.path.exists(_KEY_FILE):
+        return open(_KEY_FILE, encoding="utf-8").read().strip()
+    key = secrets.token_hex(32)
+    try:
+        with open(_KEY_FILE, "w", encoding="utf-8") as f:
+            f.write(key)
+    except OSError:
+        pass
+    return key
+
+
+SECRET_KEY = os.environ.get("SECRET_KEY") or _dev_secret_key()
+BASE_URL = os.environ.get("BASE_URL", "http://localhost:5001")
 
 # ── MySQL database settings (raw PyMySQL, no ORM) ───────────
 MYSQL_HOST = os.environ.get("MYSQL_HOST", "localhost")
 MYSQL_USER = os.environ.get("MYSQL_USER", "root")
-MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "root")
+MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "")
 MYSQL_DATABASE = os.environ.get("MYSQL_DATABASE", "localguessr")
 
+# ── Mapillary Street View ───────────────────────────────────
+MAPILLARY_ACCESS_TOKEN = os.environ.get("MAPILLARY_ACCESS_TOKEN", "")
+GEOAPIFY_API_KEY = os.environ.get("GEOAPIFY_API_KEY", "")
 # ── Street View (Sprint 3) ──────────────────────────────────
 # Designed to stay inside Google's free monthly allowance (Dynamic Street View:
 # 5,000 loads/month at the time of writing - check Google's pricing page).
@@ -58,4 +83,3 @@ MIN_ROUNDS, MAX_ROUNDS = 1, 10
 MIN_TIME_LIMIT, MAX_TIME_LIMIT = 15, 300
 MAX_PLAYERS_LIMIT = 8
 DEFAULT_ROUNDS, DEFAULT_TIME_LIMIT, DEFAULT_MAX_PLAYERS = 5, 60, 6
-# day 2

@@ -43,6 +43,28 @@ _counter = {"n": 0}
 
 
 @pytest.fixture()
+def make_admin(make_client):
+    """Factory: inserts an admin account directly (same as create_admin.py
+    does) and returns a logged-in client for it."""
+    def _make():
+        from werkzeug.security import generate_password_hash
+        from app.models.database import Database
+        _counter["n"] += 1
+        email = f"admin{_counter['n']}@example.com"
+        password = "adminpass123"
+        db = Database()
+        db.insert(
+            "INSERT INTO users (name, email, password, role, avatar_emoji) VALUES (%s,%s,%s,'admin',%s)",
+            ("Admin", email, generate_password_hash(password), "🛠️"))
+        db.close()
+        client = make_client()
+        response = client.post("/login", data={"email": email, "password": password})
+        assert response.status_code == 302, response.data
+        return client
+    return _make
+
+
+@pytest.fixture()
 def make_user(make_client):
     """Factory: registers a fresh user and returns (client, email)."""
     def _make(name="Player"):
