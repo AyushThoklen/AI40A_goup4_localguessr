@@ -315,3 +315,4 @@ class MapillaryService:
 
 
 mapillary_service = MapillaryService()
+#changes geoapify api key and mapillary api key to make it work
