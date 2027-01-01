@@ -126,3 +126,4 @@ class SocialController(BaseController):
         run("insert", "INSERT INTO custom_map_locations (map_id, name, country, lat, lng) VALUES (%s,%s,%s,%s,%s)",
             (map_id, name[:100], country[:60], lat, lng))
         return self._back("Place added.", "success", "social.maps")
+#modified social
