@@ -555,3 +555,4 @@ class GameService:
 
 
 game_service = GameService()
+#panaramas are prepared in the background and the game is launched in a separate thread
